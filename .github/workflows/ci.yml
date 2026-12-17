@@ -19,8 +19,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  quality-gate:
-    name: Quality Gate
+  frontend:
+    name: Frontend CI
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -39,11 +39,59 @@ jobs:
           cache: npm
           cache-dependency-path: client/package-lock.json
 
-      - name: Install dependencies
+      - name: Install frontend dependencies
         run: npm ci
 
-      - name: Check code quality
+      - name: Check frontend code quality
         run: npm run lint
 
-      - name: Build application
+      - name: Build frontend application
         run: npm run build
+
+  backend:
+    name: Backend CI
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    defaults:
+      run:
+        working-directory: server
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+
+      - name: Install backend dependencies
+        run: npm ci
+
+      - name: Validate JavaScript syntax
+        run: |
+          find . -path './node_modules' -prune -o \
+            -type f \( -name '*.js' -o -name '*.mjs' -o -name '*.cjs' \) \
+            -exec node --check {} \;
+
+  quality-gate:
+    name: Quality Gate
+    runs-on: ubuntu-latest
+    needs:
+      - frontend
+      - backend
+    if: ${{ always() }}
+
+    steps:
+      - name: Verify all CI checks
+        run: |
+          if [ "${{ needs.frontend.result }}" != "success" ] || \
+             [ "${{ needs.backend.result }}" != "success" ]; then
+            echo "CI validation failed"
+            exit 1
+          fi
+
+          echo "All CI checks passed successfully"

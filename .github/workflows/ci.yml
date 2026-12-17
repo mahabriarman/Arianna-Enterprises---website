@@ -32,13 +32,15 @@ jobs:
         uses: actions/setup-node@v6
         with:
           node-version: "24"
-          cache: npm
 
       - name: Install dependencies
-        run: npm ci
+        run: npm install
+        working-directory: client
 
       - name: Check code quality
         run: npm run lint
+        working-directory: client
 
       - name: Build application
         run: npm run build
+        working-directory: client

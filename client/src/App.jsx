@@ -1,5 +1,5 @@
 import './App.css'
-
+import ContactForm from './ContactForm'
 function App() {
   return (
     <div>
@@ -18,6 +18,9 @@ function App() {
         <h1>Welcome to Arianna Enterprises</h1>
         <p>Delivering quality solutions for your business.</p>
         <button>Get Started</button>
+        <div>
+            <ContactForm />
+        </div>
       </section>
     </div>
   )

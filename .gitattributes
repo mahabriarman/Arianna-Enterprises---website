@@ -1,0 +1,2 @@
+# Git hooks must retain LF endings on Windows.
+.husky/* text eol=lf

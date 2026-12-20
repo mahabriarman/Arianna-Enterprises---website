@@ -1,0 +1,28 @@
+{
+  "name": "arianna-enterprises-quality-tools",
+  "version": "1.0.0",
+  "private": true,
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "prepare": "husky",
+    "lint:staged": "lint-staged",
+    "lint:client": "npm --prefix client run lint",
+    "lint:server": "eslint --no-error-on-unmatched-pattern \"server/**/*.{js,mjs,cjs}\"",
+    "check:server": "node scripts/check-server-syntax.mjs",
+    "test:client": "npm --prefix client run test --if-present",
+    "test:server": "npm --prefix server run test --if-present",
+    "build:client": "npm --prefix client run build",
+    "build:server": "npm --prefix server run build --if-present",
+    "quality:check": "npm run lint:client && npm run lint:server && npm run check:server && npm run test:client && npm run test:server && npm run build:client && npm run build:server"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.17.0",
+    "globals": "17.15.0",
+    "husky": "9.1.7",
+    "lint-staged": "17.7.0",
+    "prettier": "3.10.3"
+  }
+}

@@ -10,7 +10,28 @@ const startServer = async () => {
     const server = app.listen(env.PORT, () => {
       console.log(`Server running on port ${env.PORT}`)
     })
+
     let isShuttingDown = false
+
+    // Handle server startup errors
+    server.on('error', async (error) => {
+      if (error.code === 'EADDRINUSE') {
+        console.error(`Port ${env.PORT} is already in use.`)
+      } else {
+        console.error('Server error:', error.message)
+      }
+
+      try {
+        await mongoose.disconnect()
+        console.log('MongoDB disconnected after server startup failure')
+      } catch (disconnectError) {
+        console.error('MongoDB disconnect failed:', disconnectError.message)
+      }
+
+      process.exit(1)
+    })
+
+    // Graceful shutdown
     const shutdown = async () => {
       if (isShuttingDown) return
 
@@ -34,6 +55,13 @@ const startServer = async () => {
     process.on('SIGTERM', shutdown)
   } catch (error) {
     console.error('Server startup failed:', error.message)
+
+    try {
+      await mongoose.disconnect()
+    } catch (disconnectError) {
+      console.error('MongoDB disconnect failed:', disconnectError.message)
+    }
+
     process.exit(1)
   }
 }

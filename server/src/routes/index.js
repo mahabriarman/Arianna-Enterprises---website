@@ -1,13 +1,17 @@
 import { Router } from 'express'
+import ApiResponse from '../utils/apiResponse.js'
+import { HTTP_STATUS } from '../utils/constants.js'
 
 const router = Router()
 
 // Health check route
 router.get('/health', (req, res) => {
-  res.status(200).json({
-    success: true,
-    message: 'Arianna Enterprises API is running',
-  })
+  const response = new ApiResponse(
+    HTTP_STATUS.OK,
+    'Arianna Enterprises API is running',
+  )
+
+  res.status(HTTP_STATUS.OK).json(response)
 })
 
 export default router

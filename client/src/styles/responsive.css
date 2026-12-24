@@ -1,0 +1,36 @@
+/* Tablet */
+@media (max-width: 1024px) {
+  .container {
+    width: min(100% - 2rem, 900px);
+  }
+}
+
+/* Mobile */
+@media (max-width: 768px) {
+  html {
+    font-size: 15px;
+  }
+
+  h1 {
+    font-size: var(--font-size-2xl);
+  }
+
+  h2 {
+    font-size: var(--font-size-xl);
+  }
+
+  .container {
+    width: calc(100% - 2rem);
+  }
+}
+
+/* Small Mobile */
+@media (max-width: 576px) {
+  html {
+    font-size: 14px;
+  }
+
+  .container {
+    width: calc(100% - 1.5rem);
+  }
+}

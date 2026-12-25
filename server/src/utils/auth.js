@@ -17,6 +17,7 @@ export const createAuthToken = (user) => {
     {
       userId: user._id.toString(),
       role: user.role,
+      tokenVersion: user.tokenVersion ?? 0,
     },
     env.JWT_SECRET,
     {

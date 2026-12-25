@@ -94,7 +94,7 @@ export const login = async (req, res, next) => {
     const normalizedEmail = email.trim().toLowerCase()
 
     const user = await User.findOne({ email: normalizedEmail }).select(
-      '+password',
+      '+password +tokenVersion',
     )
 
     if (!user) {
@@ -160,9 +160,17 @@ export const getCurrentUser = async (req, res, next) => {
   }
 }
 
-export const logout = (req, res) => {
-  return res.status(200).json({
-    success: true,
-    message: 'Logout successful',
-  })
+export const logout = async (req, res, next) => {
+  try {
+    await User.findByIdAndUpdate(req.user.userId, {
+      $inc: { tokenVersion: 1 },
+    })
+
+    return res.status(200).json({
+      success: true,
+      message: 'Logout successful',
+    })
+  } catch (error) {
+    return next(error)
+  }
 }

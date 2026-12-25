@@ -69,7 +69,200 @@ Example successful response:
 }
 ```
 
-## 3. Standard API Utilities
+## 3. Database Models
+
+Database models are available inside `src/models/`.
+
+### User
+
+File: `src/models/User.js`
+
+Fields:
+
+- `name` - Required user name.
+- `email` - Required, unique email address.
+- `password` - Required password hash, minimum 8 characters.
+- `phone` - Optional contact number.
+- `role` - `customer` or `admin`. Defaults to `customer`.
+- `createdAt` and `updatedAt` - Automatically managed timestamps.
+
+Passwords must be hashed before saving. Plain-text passwords must never be stored.
+
+### Product
+
+File: `src/models/Product.js`
+
+Fields:
+
+- `name` - Required product name.
+- `description` - Required product description.
+- `category` - Required product category.
+- `price` - Required, non-negative price.
+- `sizes` - Required array of available sizes.
+- `colours` - Required array of available colours.
+- `stock` - Available quantity, non-negative.
+- `imageUrl` - Required product image URL.
+- `isActive` - Defaults to `true`.
+- `createdAt` and `updatedAt` - Automatically managed timestamps.
+
+### Cart
+
+File: `src/models/Cart.js`
+
+Fields:
+
+- `user` - Required reference to User. One cart per user.
+- `items` - Array of cart items containing:
+  - `product` - Reference to Product.
+  - `quantity` - Required, minimum 1.
+  - `size` - Required selected size.
+  - `colour` - Required selected colour.
+- `createdAt` and `updatedAt` - Automatically managed timestamps.
+
+### Order
+
+File: `src/models/Order.js`
+
+Fields:
+
+- `user` - Required reference to User.
+- `products` - Required array of purchased products containing:
+  - `product` - Reference to Product.
+  - `quantity` - Required, minimum 1.
+  - `size` - Required selected size.
+  - `colour` - Required selected colour.
+  - `price` - Price recorded at purchase time.
+- `totalAmount` - Required, non-negative order amount.
+- `deliveryAddress` - Required delivery address.
+- `status` - Defaults to `Pending`.
+
+Allowed order statuses:
+
+- `Pending`
+- `Confirmed`
+- `Processing`
+- `Shipped`
+- `Delivered`
+- `Cancelled`
+
+- `createdAt` and `updatedAt` - Automatically managed timestamps.
+
+### BulkOrderRequest
+
+File: `src/models/BulkOrderRequest.js`
+
+Fields:
+
+- `name` - Required customer name.
+- `email` - Required contact email.
+- `phone` - Required contact number.
+- `companyName` - Optional company name.
+- `productDetails` - Required bulk product details.
+- `quantity` - Required, minimum 1.
+- `status` - Defaults to `Pending`.
+
+Allowed bulk request statuses:
+
+- `Pending`
+- `Reviewed`
+- `Approved`
+- `Rejected`
+
+- `createdAt` and `updatedAt` - Automatically managed timestamps.
+
+## 4. Model Relationships
+
+The models use MongoDB ObjectId references.
+
+```text
+User
+ ├── Cart (one cart per user)
+ │    └── Cart Items
+ │         └── Product
+ │
+ └── Orders (one user can have multiple orders)
+      └── Order Products
+           └── Product
+
+BulkOrderRequest
+ └── Independent customer inquiry
+```
+
+Cart and Order reference Product documents instead of duplicating complete product records.
+
+Order items preserve the product price at purchase time.
+
+## 5. Standard API Request and Response Contracts
+
+All API endpoints should follow consistent request and response structures.
+
+### Example Request
+
+`POST /api/v1/example`
+
+Content-Type:
+
+`application/json`
+
+```json
+{
+  "name": "Test Product",
+  "price": 500
+}
+```
+
+### Successful Response
+
+Use the `ApiResponse` utility.
+
+```json
+{
+  "success": true,
+  "message": "Resource fetched successfully",
+  "data": {},
+  "pagination": null
+}
+```
+
+### Error Response
+
+Errors should be handled using the global error handler.
+
+Example validation error response:
+
+````json
+{
+  "success": false,
+  "message": "Validation failed",
+  "code": "VALIDATION_ERROR",
+  "errors": [
+    {
+      "field": "email",
+      "message": "Email is required"
+    }
+  ]
+}```
+
+### Pagination
+
+When an endpoint supports pagination, the response should include pagination information in the `pagination` field.
+
+Example:
+
+```json
+{
+  "success": true,
+  "message": "Products fetched successfully",
+  "data": [],
+  "pagination": {
+    "page": 1,
+    "limit": 10,
+    "total": 25
+  }
+}
+````
+
+## 6. Standard API Utilities
 
 Reusable utilities are available inside `src/utils/`.
 
@@ -118,43 +311,19 @@ File: `src/utils/asyncHandler.js`
 
 Wraps asynchronous route handlers and forwards rejected promises to the global error handler.
 
-Example:
-
-```js
-router.get(
-  '/example',
-  asyncHandler(async (req, res) => {
-    const data = await someAsyncOperation()
-    res.json(data)
-  }),
-)
-```
-
 ### validateObjectId
 
 File: `src/utils/validateObjectId.js`
 
 Checks whether a value is a valid MongoDB ObjectId.
 
-Example:
-
-```js
-if (!validateObjectId(id)) {
-  throw new ApiError({
-    message: 'Invalid ID',
-    statusCode: 400,
-    code: 'INVALID_ID',
-  })
-}
-```
-
 ### Constants
 
 File: `src/utils/constants.js`
 
-Contains shared HTTP status codes and API messages. Use these constants instead of duplicating common values.
+Contains shared HTTP status codes and API messages.
 
-## 4. Middleware
+## 7. Middleware
 
 Reusable middleware is available inside `src/middleware/`.
 
@@ -162,42 +331,19 @@ Reusable middleware is available inside `src/middleware/`.
 - `errorHandler.js` handles application errors and unexpected errors centrally.
 - `validation.js` provides reusable request-validation middleware.
 
-### Request Validation Example
-
-```js
-const validateUser = validate((req) => {
-  const errors = []
-
-  if (!req.body.name) {
-    errors.push({
-      field: 'name',
-      message: 'Name is required',
-    })
-  }
-
-  return errors
-})
-```
-
-Use the validation middleware on routes:
-
-```js
-router.post('/users', validateUser, userController)
-```
-
-## 5. Global Error Handling
+## 8. Global Error Handling
 
 The global error handler handles:
 
-- Application errors created using `ApiError`
-- Invalid JSON request bodies
-- Mongoose validation errors
-- Mongoose CastErrors
-- Unexpected server errors
+- Application errors created using `ApiError`.
+- Invalid JSON request bodies.
+- Mongoose validation errors.
+- Mongoose CastErrors.
+- Unexpected server errors.
 
-Stack traces are included only in development mode. Internal error details are not exposed in production responses.
+Stack traces are included only in development mode.
 
-## 6. Middleware Order
+## 9. Middleware Order
 
 The Express application uses middleware in this order:
 
@@ -209,7 +355,7 @@ The Express application uses middleware in this order:
 
 Keep the 404 handler before the global error handler.
 
-## 7. Testing
+## 10. Testing
 
 Run backend tests:
 
@@ -225,10 +371,12 @@ npm run quality:check
 
 Tests use Node.js built-in test runner.
 
-## 8. Development Guidelines
+## 11. Development Guidelines
 
 - Reuse shared API utilities in feature modules.
 - Avoid duplicating error-handling or response logic.
 - Use appropriate HTTP status codes.
 - Never expose sensitive configuration or stack traces in production.
 - Keep business-specific logic inside feature modules.
+- Validate incoming request data before database operations.
+- Never store plain-text passwords.

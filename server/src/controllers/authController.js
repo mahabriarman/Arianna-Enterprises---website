@@ -1,4 +1,5 @@
 import User from '../models/User.js'
+import ApiError from '../utils/apiError.js'
 import {
   comparePassword,
   createAuthToken,
@@ -18,15 +19,23 @@ export const register = async (req, res, next) => {
     const { name, email, password, phone } = req.body
 
     if (!name || !email || !password) {
-      const error = new Error('Name, email and password are required')
-      error.statusCode = 400
-      return next(error)
+      return next(
+        new ApiError({
+          message: 'Name, email and password are required',
+          statusCode: 400,
+          code: 'AUTH_FIELDS_REQUIRED',
+        }),
+      )
     }
 
     if (password.length < 8) {
-      const error = new Error('Password must be at least 8 characters')
-      error.statusCode = 400
-      return next(error)
+      return next(
+        new ApiError({
+          message: 'Password must be at least 8 characters',
+          statusCode: 400,
+          code: 'INVALID_PASSWORD',
+        }),
+      )
     }
 
     const normalizedEmail = email.trim().toLowerCase()
@@ -34,9 +43,13 @@ export const register = async (req, res, next) => {
     const existingUser = await User.findOne({ email: normalizedEmail })
 
     if (existingUser) {
-      const error = new Error('An account with this email already exists')
-      error.statusCode = 409
-      return next(error)
+      return next(
+        new ApiError({
+          message: 'An account with this email already exists',
+          statusCode: 409,
+          code: 'EMAIL_ALREADY_EXISTS',
+        }),
+      )
     }
 
     const hashedPassword = await hashPassword(password)
@@ -69,9 +82,13 @@ export const login = async (req, res, next) => {
     const { email, password } = req.body
 
     if (!email || !password) {
-      const error = new Error('Email and password are required')
-      error.statusCode = 400
-      return next(error)
+      return next(
+        new ApiError({
+          message: 'Email and password are required',
+          statusCode: 400,
+          code: 'AUTH_FIELDS_REQUIRED',
+        }),
+      )
     }
 
     const normalizedEmail = email.trim().toLowerCase()
@@ -81,17 +98,25 @@ export const login = async (req, res, next) => {
     )
 
     if (!user) {
-      const error = new Error('Invalid email or password')
-      error.statusCode = 401
-      return next(error)
+      return next(
+        new ApiError({
+          message: 'Invalid email or password',
+          statusCode: 401,
+          code: 'INVALID_CREDENTIALS',
+        }),
+      )
     }
 
     const passwordMatches = await comparePassword(password, user.password)
 
     if (!passwordMatches) {
-      const error = new Error('Invalid email or password')
-      error.statusCode = 401
-      return next(error)
+      return next(
+        new ApiError({
+          message: 'Invalid email or password',
+          statusCode: 401,
+          code: 'INVALID_CREDENTIALS',
+        }),
+      )
     }
 
     const token = createAuthToken(user)
@@ -114,9 +139,13 @@ export const getCurrentUser = async (req, res, next) => {
     const user = await User.findById(req.user.userId)
 
     if (!user) {
-      const error = new Error('User not found')
-      error.statusCode = 404
-      return next(error)
+      return next(
+        new ApiError({
+          message: 'User not found',
+          statusCode: 404,
+          code: 'USER_NOT_FOUND',
+        }),
+      )
     }
 
     return res.status(200).json({

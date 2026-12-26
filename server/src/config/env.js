@@ -2,8 +2,7 @@ import dotenv from 'dotenv'
 
 dotenv.config()
 
-const requiredEnvVariables = ['PORT', 'MONGODB_URI']
-
+const requiredEnvVariables = ['PORT', 'MONGODB_URI', 'JWT_SECRET']
 for (const variable of requiredEnvVariables) {
   if (!process.env[variable]) {
     throw new Error(`Missing required environment variable: ${variable}`)
@@ -20,4 +19,5 @@ export const env = {
   PORT: port,
   NODE_ENV: process.env.NODE_ENV || 'development',
   MONGODB_URI: process.env.MONGODB_URI,
+  JWT_SECRET: process.env.JWT_SECRET,
 }

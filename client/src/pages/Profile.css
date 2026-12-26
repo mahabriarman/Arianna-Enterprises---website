@@ -1,0 +1,63 @@
+.profile-page {
+  padding-block: 2rem 4rem;
+}
+.profile-page > .common-card {
+  max-width: 42rem;
+}
+.profile-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+.profile-heading h1 {
+  margin-top: 0.5rem;
+}
+.profile-addresses {
+  margin-top: 2.5rem;
+}
+.profile-address-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: 1rem;
+}
+.profile-addresses > .common-card {
+  margin-bottom: 1.5rem;
+}
+.profile-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 1rem;
+}
+.profile-fields .common-input-group:nth-child(2),
+.profile-fields .common-input-group:nth-child(3) {
+  grid-column: 1 / -1;
+}
+.profile-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+.profile-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.profile-checkbox input {
+  width: auto;
+}
+.profile-default {
+  display: inline-block;
+  margin-bottom: 0.75rem;
+}
+@media (max-width: 576px) {
+  .profile-fields {
+    grid-template-columns: 1fr;
+  }
+  .profile-actions > button {
+    flex: 1 1 100%;
+  }
+}

@@ -28,6 +28,10 @@ const errorHandler = (error, req, res, next) => {
       field: item.path,
       message: item.message,
     }))
+  } else if (error instanceof mongoose.Error.VersionError) {
+    statusCode = 409
+    message = 'Your information changed. Refresh and try again.'
+    code = 'UPDATE_CONFLICT'
   } else if (error instanceof mongoose.Error.CastError) {
     statusCode = HTTP_STATUS.BAD_REQUEST
     message = 'Invalid resource identifier'

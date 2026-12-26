@@ -71,6 +71,7 @@ export const AuthProvider = ({ children }) => {
     register,
     login,
     logout,
+    updateUser: setUser,
   }
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

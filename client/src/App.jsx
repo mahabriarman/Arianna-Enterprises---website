@@ -31,6 +31,7 @@ function App() {
             (user ? (
               <>
                 <span>Welcome, {user.name}</span>
+                <Link to="/customer/profile">My profile</Link>
                 <button type="button" onClick={handleLogout}>
                   Logout
                 </button>

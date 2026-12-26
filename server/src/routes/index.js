@@ -1,11 +1,13 @@
 import { Router } from 'express'
 import authRoutes from './authRoutes.js'
+import userRoutes from './userRoutes.js'
 import ApiResponse from '../utils/apiResponse.js'
 import { HTTP_STATUS } from '../utils/constants.js'
 
 const router = Router()
 
 router.use('/auth', authRoutes)
+router.use('/users', userRoutes)
 
 router.get('/health', (req, res) => {
   const response = new ApiResponse(

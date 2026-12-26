@@ -1,10 +1,11 @@
 import CustomerLayout from '../components/layouts/CustomerLayout.jsx'
+import Profile from '../pages/Profile.jsx'
 
 const customerRoutes = [
   {
     path: '/customer',
     element: <CustomerLayout />,
-    children: [],
+    children: [{ path: 'profile', element: <Profile /> }],
   },
 ]
 

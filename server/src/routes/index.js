@@ -1,3 +1,4 @@
+import productRoutes from './productRoutes.js'
 import { Router } from 'express'
 import authRoutes from './authRoutes.js'
 import userRoutes from './userRoutes.js'
@@ -7,6 +8,7 @@ import { HTTP_STATUS } from '../utils/constants.js'
 const router = Router()
 
 router.use('/auth', authRoutes)
+router.use('/products', productRoutes)
 router.use('/users', userRoutes)
 
 router.get('/health', (req, res) => {

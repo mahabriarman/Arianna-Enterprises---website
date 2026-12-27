@@ -21,9 +21,11 @@ const productSchema = new mongoose.Schema(
       type: Number,
       required: [true, 'Product price is required'],
       min: [0, 'Price cannot be negative'],
+      validate: [Number.isFinite, 'Price must be finite'],
     },
     sizes: {
-      type: [String],
+      type: [{ type: String, trim: true, required: true }],
+      castNonArrays: false,
       required: true,
       validate: {
         validator: (sizes) => sizes.length > 0,
@@ -31,7 +33,8 @@ const productSchema = new mongoose.Schema(
       },
     },
     colours: {
-      type: [String],
+      type: [{ type: String, trim: true, required: true }],
+      castNonArrays: false,
       required: true,
       validate: {
         validator: (colours) => colours.length > 0,
@@ -42,11 +45,17 @@ const productSchema = new mongoose.Schema(
       type: Number,
       required: [true, 'Stock is required'],
       min: [0, 'Stock cannot be negative'],
+      validate: [Number.isSafeInteger, 'Stock must be a whole number'],
       default: 0,
     },
     imageUrl: {
       type: String,
       required: [true, 'Product image URL is required'],
+      validate: {
+        validator: (value) =>
+          /^https?:\/\//i.test(value) && URL.canParse(value),
+        message: 'Enter a valid HTTP or HTTPS image URL',
+      },
       trim: true,
     },
     isActive: {

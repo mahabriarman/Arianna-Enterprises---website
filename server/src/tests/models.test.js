@@ -105,3 +105,23 @@ test('BulkOrderRequest should require customer details', async () => {
     'quantity',
   ])
 })
+
+test('Product validates stock, price, image protocol and trimmed options', async () => {
+  const product = new Product({
+    name: 'Shirt',
+    description: 'Cotton',
+    category: 'Tops',
+    price: Infinity,
+    stock: 1.5,
+    imageUrl: 'javascript:alert(1)',
+    sizes: ['  '],
+    colours: [],
+  })
+  await expectValidationError(product, [
+    'price',
+    'stock',
+    'imageUrl',
+    'sizes.0',
+    'colours',
+  ])
+})

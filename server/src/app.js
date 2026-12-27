@@ -1,3 +1,4 @@
+import productRoutes from './routes/productRoutes.js'
 import express from 'express'
 import cors from 'cors'
 import router from './routes/index.js'
@@ -15,6 +16,7 @@ app.use(express.json({ limit: '10mb' }))
 
 // API routes
 app.use('/api/v1', router)
+app.use('/api/products', productRoutes)
 app.use('/api/users', userRoutes)
 
 // Handle unknown routes

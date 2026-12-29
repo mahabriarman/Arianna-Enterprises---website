@@ -13,6 +13,7 @@ export const AuthProvider = ({ children }) => {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
+    let active = true
     const loadCurrentUser = async () => {
       const token = authStorage.getToken()
 
@@ -23,16 +24,20 @@ export const AuthProvider = ({ children }) => {
 
       try {
         const response = await getCurrentUser()
-        setUser(response.data.user)
+        if (active) setUser(response.data.user)
       } catch {
+        if (!active) return
         authStorage.removeToken()
         setUser(null)
       } finally {
-        setLoading(false)
+        if (active) setLoading(false)
       }
     }
 
     loadCurrentUser()
+    return () => {
+      active = false
+    }
   }, [])
 
   const register = async (userData) => {
@@ -71,7 +76,8 @@ export const AuthProvider = ({ children }) => {
     register,
     login,
     logout,
-    updateUser: setUser,
+    updateUser: (profile) =>
+      setUser((current) => (current?.id === profile.id ? profile : current)),
   }
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

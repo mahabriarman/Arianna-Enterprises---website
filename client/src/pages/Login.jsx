@@ -1,15 +1,17 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Navigate } from 'react-router-dom'
 import { useAuth } from '../context/authContext.js'
 
 const Login = () => {
-  const { login } = useAuth()
-  const navigate = useNavigate()
+  const { login, user } = useAuth()
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+
+  if (user)
+    return <Navigate to={user.role === 'admin' ? '/admin' : '/'} replace />
 
   const handleSubmit = async (event) => {
     event.preventDefault()
@@ -18,7 +20,6 @@ const Login = () => {
 
     try {
       await login({ email, password })
-      navigate('/')
     } catch (err) {
       setError(err.message || 'Unable to log in. Please try again.')
     } finally {

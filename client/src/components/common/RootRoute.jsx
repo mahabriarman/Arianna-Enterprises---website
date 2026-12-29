@@ -1,13 +1,20 @@
+import { CartContext, useCartState } from '../../context/cartContext.js'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/authContext.js'
 import LoadingSpinner from './LoadingSpinner.jsx'
 
 function RootRoute() {
-  const { user, loading, logout } = useAuth()
+  const { user, loading } = useAuth()
+  if (loading) return <LoadingSpinner label="Checking your account…" />
+  // Reset all cart state on account changes, including pending responses.
+  return <Session key={user?.id ?? 'guest'} />
+}
+
+function Session() {
+  const { user, logout } = useAuth()
+  const cartState = useCartState(user?.role === 'customer')
   const { pathname } = useLocation()
   const navigate = useNavigate()
-
-  if (loading) return <LoadingSpinner label="Checking your account…" />
 
   const handleLogout = async () => {
     try {
@@ -41,7 +48,14 @@ function RootRoute() {
                   <Link to="/admin/products">Manage Products</Link>
                 </>
               ) : (
-                <Link to="/customer/profile">My Profile</Link>
+                <>
+                  <Link to="/customer/profile">My Profile</Link>
+                  <Link to="/customer/cart">
+                    Cart
+                    {cartState.cart &&
+                      ' (' + cartState.cart.totalQuantity + ')'}
+                  </Link>
+                </>
               )}
               <button type="button" onClick={handleLogout}>
                 Logout
@@ -55,7 +69,9 @@ function RootRoute() {
           )}
         </div>
       </nav>
-      <Outlet />
+      <CartContext.Provider value={cartState}>
+        <Outlet />
+      </CartContext.Provider>
     </>
   )
 }

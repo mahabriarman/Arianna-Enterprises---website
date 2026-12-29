@@ -1,0 +1,85 @@
+.shopping-cart {
+  padding-block: clamp(1.5rem, 5vw, 4rem);
+  overflow-wrap: anywhere;
+}
+.shopping-cart h1 {
+  margin: 1.5rem 0;
+  font:
+    normal clamp(2rem, 4vw, 3.25rem)/1.12 Georgia,
+    serif;
+  color: var(--color-primary);
+}
+.cart-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(17rem, 30%);
+  gap: 2rem;
+  align-items: start;
+  margin-top: 1rem;
+}
+.cart-item {
+  display: flex;
+  gap: 1rem;
+  padding-block: 1.5rem;
+  border-top: 1px solid var(--color-border);
+}
+.cart-item img {
+  width: clamp(5rem, 14vw, 9rem);
+  aspect-ratio: 4/5;
+  align-self: start;
+  object-fit: cover;
+  background: var(--color-surface);
+  border-radius: var(--radius-md);
+}
+.cart-line {
+  flex: 1;
+  min-width: 0;
+}
+.cart-line h2 {
+  font-size: 1.2rem;
+  margin-bottom: 0.5rem;
+}
+.cart-warning {
+  color: #a63126;
+}
+.cart-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-top: 1rem;
+}
+.cart-actions button {
+  padding: 0.5rem 0.8rem;
+  min-width: 2.5rem;
+}
+.cart-summary p {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+.cart-summary button {
+  width: 100%;
+}
+@media (max-width: 800px) {
+  .cart-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+}
+@media (max-width: 560px) {
+  .cart-item {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0.75rem;
+  }
+  .cart-line {
+    grid-column: 2;
+  }
+  .cart-line-total {
+    grid-column: 2;
+  }
+  .cart-line-total:before {
+    content: 'Subtotal ';
+  }
+}

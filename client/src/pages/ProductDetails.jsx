@@ -1,3 +1,6 @@
+import { useAuth } from '../context/authContext.js'
+import { useCart } from '../context/cartContext.js'
+import { addItem } from '../services/cartService.js'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ProductPrice } from '../components/ProductCard.jsx'
@@ -30,7 +33,24 @@ function Options({ label, values, selected, onSelect }) {
 function ProductInfo({ product }) {
   const [size, setSize] = useState('')
   const [colour, setColour] = useState('')
-  const [showNotice, setShowNotice] = useState(false)
+  const { user } = useAuth()
+  const { changeCart, busy } = useCart()
+  const [notice, setNotice] = useState(null)
+  async function add() {
+    setNotice(null)
+    try {
+      const added = await changeCart(() =>
+        addItem({ productId: product._id, size, colour, quantity: 1 }),
+      )
+      if (added)
+        setNotice({
+          variant: 'success',
+          message: `${product.name} (${size}, ${colour}) added to your cart.`,
+        })
+    } catch (err) {
+      setNotice({ variant: 'danger', message: err.message })
+    }
+  }
   const available = product.stock > 0
   return (
     <article className="catalogue-detail">
@@ -59,15 +79,28 @@ function ProductInfo({ product }) {
           selected={colour}
           onSelect={setColour}
         />
-        <Button
-          disabled={!available || !size || !colour}
-          onClick={() => setShowNotice(true)}
-        >
-          Add to Cart
-        </Button>
-        {showNotice && (
+        {!user && (
           <Alert>
-            Cart functionality is not available yet. No items were added.
+            Please <Link to="/login">log in</Link> to add items to your cart.
+          </Alert>
+        )}
+        {user?.role === 'admin' ? (
+          <Alert>Shopping carts are available to customers only.</Alert>
+        ) : (
+          <Button
+            disabled={!user || !available || !size || !colour}
+            loading={busy}
+            onClick={add}
+          >
+            Add to Cart
+          </Button>
+        )}
+        {notice && (
+          <Alert variant={notice.variant}>
+            {notice.message}{' '}
+            {notice.variant === 'success' && (
+              <Link to="/customer/cart">View cart</Link>
+            )}
           </Alert>
         )}
       </section>

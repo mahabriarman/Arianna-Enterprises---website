@@ -11,6 +11,7 @@ const cartItemSchema = new mongoose.Schema(
       type: Number,
       required: [true, 'Quantity is required'],
       min: [1, 'Quantity must be at least 1'],
+      validate: [Number.isSafeInteger, 'Quantity must be a safe integer'],
       default: 1,
     },
     size: {
@@ -42,6 +43,7 @@ const cartSchema = new mongoose.Schema(
   },
   {
     timestamps: true,
+    optimisticConcurrency: true,
   },
 )
 

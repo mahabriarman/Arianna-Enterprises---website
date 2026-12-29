@@ -1,0 +1,36 @@
+.admin-products {
+  max-width: 1280px;
+  margin: auto;
+  padding: clamp(1rem, 4vw, 3rem);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+.admin-products img {
+  object-fit: cover;
+  border-radius: 6px;
+}
+.admin-products .common-table-wrapper {
+  overflow-x: auto;
+}
+.admin-products td {
+  overflow-wrap: anywhere;
+  min-width: 6rem;
+}
+.product-editor {
+  max-width: 760px;
+}
+.product-editor fieldset {
+  display: grid;
+  gap: 1rem;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.product-actions {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  flex-wrap: wrap;
+}

@@ -30,14 +30,17 @@ before(async () => {
     records.set(String(doc._id), doc)
     return { insertedId: doc._id }
   })
-  mock.method(collection, 'find', () => ({
-    toArray: async () => Array.from(records.values()),
+  mock.method(collection, 'find', ({ isActive }) => ({
+    toArray: async () =>
+      Array.from(records.values()).filter(
+        (doc) => isActive === undefined || doc.isActive === isActive,
+      ),
   }))
-  mock.method(
-    collection,
-    'findOne',
-    async ({ _id }) => records.get(String(_id)) ?? null,
-  )
+  mock.method(collection, 'findOne', async ({ _id, isActive }) => {
+    const doc = records.get(String(_id))
+    if (isActive !== undefined && doc?.isActive !== isActive) return null
+    return doc ?? null
+  })
   mock.method(
     collection,
     'findOneAndUpdate',
@@ -85,13 +88,11 @@ async function request(
   return result.data
 }
 
-test('all product operations require an authenticated admin', async () => {
+test('product writes require an authenticated admin', async () => {
   const item = '/' + admin.id
   for (const base of ['/api/products', '/api/v1/products']) {
     for (const [method, path] of [
       ['POST', ''],
-      ['GET', ''],
-      ['GET', item],
       ['PUT', item],
       ['DELETE', item],
     ]) {
@@ -160,4 +161,46 @@ test('rejects malformed creates before saving', async () => {
   ])
     await request('POST', 400, '', { ...shirt, ...change })
   for (const body of [[], {}, undefined]) await request('POST', 400, '', body)
+})
+
+test('guests and customers see only active products, including direct lookups', async () => {
+  const active = (await request('POST', 201, '', { ...shirt, stock: 0 }))
+    .product
+  const hidden = (await request('POST', 201, '', { ...shirt, isActive: false }))
+    .product
+  for (const base of ['/api/products', '/api/v1/products']) {
+    for (const user of [null, customer]) {
+      const list = await request(
+        'GET',
+        200,
+        '?isActive=false',
+        undefined,
+        user,
+        base,
+      )
+      assert.deepEqual(list.products, [active])
+      assert.deepEqual(
+        (await request('GET', 200, '/' + active._id, undefined, user, base))
+          .product,
+        active,
+      )
+      await request('GET', 404, '/' + hidden._id, undefined, user, base)
+      await request('GET', 400, '/invalid', undefined, user, base)
+    }
+    assert.equal(
+      (await request('GET', 200, '', undefined, admin, base)).products.length,
+      2,
+    )
+    assert.deepEqual(
+      (await request('GET', 200, '/' + hidden._id, undefined, admin, base))
+        .product,
+      hidden,
+    )
+  }
+  await request('PUT', 200, '/' + active._id, { isActive: false })
+  assert.deepEqual(
+    (await request('GET', 200, '', undefined, null)).products,
+    [],
+  )
+  await request('GET', 404, '/' + active._id, undefined, null)
 })

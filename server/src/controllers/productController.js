@@ -79,13 +79,21 @@ export async function createProduct(req, res) {
   sendProduct(res, product, 'Product created.', 201)
 }
 
+function visibilityFilter(req) {
+  return req.user?.role === 'admin' ? {} : { isActive: true }
+}
+
 export async function getProducts(req, res) {
-  const products = await Product.find({})
+  const products = await Product.find(visibilityFilter(req))
   res.json(new ApiResponse(200, 'Products retrieved.', { products }))
 }
 
 export async function getProductById(req, res) {
-  sendProduct(res, await Product.findById(productId(req)), 'Product retrieved.')
+  sendProduct(
+    res,
+    await Product.findOne({ _id: productId(req), ...visibilityFilter(req) }),
+    'Product retrieved.',
+  )
 }
 
 export async function updateProduct(req, res) {

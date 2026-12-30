@@ -86,6 +86,39 @@ test('profile and address routes enforce authentication, ownership and validatio
   })
   assert.equal(result.status, 200)
   assert.equal(result.body.data.user.name, 'Updated User')
+  // Phone number must contain exactly 10 valid Indian mobile digits.
+  assert.equal(
+    (
+      await request(`${path}/profile`, first, 'PUT', {
+        phone: '987654321',
+      })
+    ).status,
+    400,
+  )
+
+  assert.equal(
+    (
+      await request(`${path}/profile`, first, 'PUT', {
+        phone: '98765432101',
+      })
+    ).status,
+    400,
+  )
+
+  assert.equal(
+    (
+      await request(`${path}/profile`, first, 'PUT', {
+        phone: '5876543210',
+      })
+    ).status,
+    400,
+  )
+
+  result = await request(`${path}/profile`, first, 'PUT', {
+    phone: '+91 9876543210',
+  })
+  assert.equal(result.status, 200)
+  assert.equal(result.body.data.user.phone, '+91 9876543210')
   assert.equal(
     (await request(`${path}/profile`, first, 'PUT', { phone: 'abc' })).status,
     400,

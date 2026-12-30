@@ -50,14 +50,23 @@ const safeProfile = (user) => ({
 
 const validatePhone = (phone) => {
   if (typeof phone !== 'string') throw badRequest('Enter a valid phone number')
+
   const trimmed = phone.trim()
   if (!trimmed) return ''
-  if (trimmed.length > 30 || !/^\+?[0-9][0-9\s()-]*$/.test(trimmed)) {
+  if (trimmed.length > 30) {
     throw badRequest('Enter a valid phone number')
   }
-  const digits = trimmed.replace(/\D/g, '')
-  if (digits.length < 7 || digits.length > 15)
-    throw badRequest('Phone number must contain 7 to 15 digits')
+
+  // Accept 10-digit Indian mobile numbers, optionally prefixed with +91.
+  const normalized = trimmed.replace(/[\s()-]/g, '')
+  const mobileNumber = normalized.startsWith('+91')
+    ? normalized.slice(3)
+    : normalized
+
+  if (!/^[6-9]\d{9}$/.test(mobileNumber)) {
+    throw badRequest('Phone number must contain exactly 10 digits')
+  }
+
   return trimmed
 }
 

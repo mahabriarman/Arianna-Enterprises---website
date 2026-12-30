@@ -46,6 +46,18 @@ function Profile() {
     event.preventDefault()
     setError('')
     setMessage('')
+
+    const phone = form.phone.trim()
+    const normalizedPhone = phone.replace(/[\s()-]/g, '')
+    const mobileNumber = normalizedPhone.startsWith('+91')
+      ? normalizedPhone.slice(3)
+      : normalizedPhone
+
+    if (phone && !/^[6-9]\d{9}$/.test(mobileNumber)) {
+      setError('Phone number must contain exactly 10 valid digits')
+      return
+    }
+
     setBusy(true)
     try {
       const updated = await userService.updateProfile({
@@ -182,6 +194,8 @@ function Profile() {
               label="Phone number"
               type="tel"
               value={form.phone}
+              maxLength={16}
+              placeholder="9876543210 or +91 9876543210"
               disabled={busy}
               onChange={(event) =>
                 setForm({ ...form, phone: event.target.value })

@@ -6,6 +6,7 @@ const errorHandler = (error, req, res, next) => {
   if (res.headersSent) {
     return next(error)
   }
+
   let statusCode = HTTP_STATUS.INTERNAL_SERVER_ERROR
   let message = API_MESSAGES.INTERNAL_SERVER_ERROR
   let code = 'INTERNAL_SERVER_ERROR'
@@ -47,9 +48,6 @@ const errorHandler = (error, req, res, next) => {
     message,
     code,
     errors,
-    ...(process.env.NODE_ENV === 'development' && {
-      stack: error.stack,
-    }),
   })
 }
 

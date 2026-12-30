@@ -5,6 +5,8 @@ import EditProduct from '../features/products/admin/EditProduct.jsx'
 import AdminLayout from '../components/layouts/AdminLayout.jsx'
 import AdminHome from '../features/dashboard/AdminHome.jsx'
 import AdminGuard from '../features/auth/guards/AdminGuard.jsx'
+import AdminOrderList from '../features/orders/admin/AdminOrderList.jsx'
+import AdminOrderDetails from '../features/orders/admin/AdminOrderDetails.jsx'
 
 const adminRoutes = [
   {
@@ -18,6 +20,8 @@ const adminRoutes = [
           { path: 'products', element: <ProductList /> },
           { path: 'products/add', element: <AddProduct /> },
           { path: 'products/edit/:id', element: <EditProduct /> },
+          { path: 'orders', element: <AdminOrderList /> },
+          { path: 'orders/:orderId', element: <AdminOrderDetails /> },
           {
             index: true,
             element: <AdminHome />,

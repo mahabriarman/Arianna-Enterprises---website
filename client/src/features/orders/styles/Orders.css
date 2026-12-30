@@ -74,3 +74,21 @@
 .order-status-form .common-select-group {
   flex: 0 1 18rem;
 }
+
+.checkout-layout {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: 1rem;
+  align-items: start;
+}
+
+.checkout-layout .common-card-body > * + * {
+  margin-top: 0.75rem;
+}
+
+.checkout-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-top: 1rem;
+}

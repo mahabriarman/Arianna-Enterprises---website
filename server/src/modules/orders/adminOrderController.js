@@ -42,12 +42,15 @@ export async function getAdminOrders(req, res) {
     } else {
       const email = new RegExp(RegExp.escape(term), 'i')
       const users = await User.find({ email }).distinct('_id')
-      filter.user = { $in: users }
+      filter.$or = [
+        { user: { $in: users } },
+        { 'customerSnapshot.email': email },
+      ]
     }
   }
 
   const orders = await Order.find(filter)
-    .select('createdAt status totalAmount user')
+    .select('createdAt status totalAmount user customerSnapshot')
     .sort({ createdAt: -1, _id: -1 })
     .populate('user', 'name email')
     .lean()
@@ -55,12 +58,15 @@ export async function getAdminOrders(req, res) {
   res.json(
     new ApiResponse(200, 'Orders retrieved.', {
       statuses,
-      orders: orders.map((order) => ({
-        ...orderSummary(order),
-        customer: order.user
-          ? { name: order.user.name, email: order.user.email }
-          : null,
-      })),
+      orders: orders.map((order) => {
+        const customer = order.customerSnapshot ?? order.user
+        return {
+          ...orderSummary(order),
+          customer: customer
+            ? { name: customer.name, email: customer.email }
+            : null,
+        }
+      }),
     }),
   )
 }
@@ -76,7 +82,9 @@ export async function getAdminOrder(req, res) {
   }
 
   const order = await Order.findById(id)
-    .select('createdAt status totalAmount deliveryAddress products user')
+    .select(
+      'createdAt status totalAmount deliveryAddress products user customerSnapshot',
+    )
     .populate('user', 'name email phone')
     .populate('products.product', 'name imageUrl')
     .lean()
@@ -89,7 +97,7 @@ export async function getAdminOrder(req, res) {
     })
   }
 
-  const customer = order.user
+  const customer = order.customerSnapshot ?? order.user
   res.json(
     new ApiResponse(200, 'Order retrieved.', {
       allowedStatuses: allowedOrderStatuses(order.status),

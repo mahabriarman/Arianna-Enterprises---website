@@ -26,7 +26,21 @@ apiClient.interceptors.request.use(
 
 apiClient.interceptors.response.use(
   (response) => response,
-  (error) => Promise.reject(normalizeApiError(error)),
+  (error) => {
+    const token = authStorage.getToken()
+    if (
+      error.response?.status === 401 &&
+      token &&
+      error.config?.headers?.Authorization === 'Bearer ' + token &&
+      ['INVALID_TOKEN', 'SESSION_EXPIRED', 'USER_NOT_FOUND'].includes(
+        error.response.data?.code,
+      )
+    ) {
+      authStorage.removeToken()
+      window.dispatchEvent(new Event('auth-session-expired'))
+    }
+    return Promise.reject(normalizeApiError(error))
+  },
 )
 
 export default apiClient

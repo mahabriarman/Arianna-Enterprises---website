@@ -35,7 +35,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v6
         with:
-          node-version: "24"
+          node-version: '24'
           cache: npm
           cache-dependency-path: client/package-lock.json
 
@@ -44,6 +44,9 @@ jobs:
 
       - name: Check frontend code quality
         run: npm run lint
+
+      - name: Run frontend tests
+        run: npm test
 
       - name: Build frontend application
         run: npm run build
@@ -64,12 +67,39 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v6
         with:
-          node-version: "24"
+          node-version: '24'
           cache: npm
           cache-dependency-path: server/package-lock.json
 
       - name: Install backend dependencies
         run: npm ci
+
+      - name: Install root quality tools
+        working-directory: .
+        run: npm ci
+
+      - name: Run backend ESLint and syntax checks
+        working-directory: .
+        run: npm run lint:server && npm run check:server
+
+      - name: Start isolated MongoDB replica set
+        run: |
+          docker run -d --name mongo-ci -p 127.0.0.1:27017:27017 mongo:8.0 --replSet rs0 --bind_ip_all
+          for i in {1..60}; do
+            if docker exec mongo-ci mongosh --quiet --eval 'db.adminCommand({ping:1})' >/dev/null 2>&1; then break; fi
+            sleep 1
+          done
+          docker exec mongo-ci mongosh --quiet --eval 'rs.initiate({_id:"rs0",members:[{_id:0,host:"127.0.0.1:27017"}]})'
+          docker exec mongo-ci mongosh --quiet --eval 'assert.soon(() => db.hello().isWritablePrimary, "No writable primary", 60000)'
+
+      - name: Run backend tests including transactional checkout
+        env:
+          NODE_ENV: test
+          PORT: 5000
+          MONGODB_URI: mongodb://127.0.0.1:27017/arianna_ci?replicaSet=rs0
+          ORDER_TEST_MONGODB_URI: mongodb://127.0.0.1:27017/?replicaSet=rs0
+          JWT_SECRET: isolated-ci-test-secret
+        run: npm test
 
       - name: Validate JavaScript syntax
         run: |

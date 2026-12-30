@@ -1,8 +1,13 @@
 import { useState } from 'react'
-import { Navigate } from 'react-router-dom'
+import { Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/authContext.js'
 
 const Login = () => {
+  const location = useLocation()
+  const from = location.state?.from
+  const destination = from?.pathname?.startsWith('/customer/')
+    ? from.pathname + (from.search ?? '') + (from.hash ?? '')
+    : '/'
   const { login, user } = useAuth()
 
   const [email, setEmail] = useState('')
@@ -11,7 +16,9 @@ const Login = () => {
   const [loading, setLoading] = useState(false)
 
   if (user)
-    return <Navigate to={user.role === 'admin' ? '/admin' : '/'} replace />
+    return (
+      <Navigate to={user.role === 'admin' ? '/admin' : destination} replace />
+    )
 
   const handleSubmit = async (event) => {
     event.preventDefault()

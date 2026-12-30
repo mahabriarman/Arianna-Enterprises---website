@@ -60,8 +60,10 @@ export default function ProductForm({ product }) {
     if (Object.keys(problems).length) return
     setSaving(true)
     try {
-      if (product) await updateProduct(product._id, data)
-      else await createProduct(data)
+      if (product) {
+        if (data.stock === product.stock) delete data.stock
+        await updateProduct(product._id, data, product.stock)
+      } else await createProduct(data)
       navigate('/admin/products', {
         replace: true,
         state: { message: product ? 'Product updated.' : 'Product created.' },

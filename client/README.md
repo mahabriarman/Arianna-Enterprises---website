@@ -1,19 +1,15 @@
-# React + Vite
+# Arianna Enterprises storefront
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Use Node.js 24 and npm. From the repository root, run `npm ci`, `npm ci --prefix client` and `npm ci --prefix server`. Copy `client/.env.example` to `client/.env`. Set `VITE_API_BASE_URL` to the API base, including `/api/v1` (default `http://localhost:5000/api/v1`). Start the backend using the [server setup](../server/README.md).
 
-Currently, two official plugins are available:
+Run `npm run dev --prefix client` and open the local URL printed by Vite. Run `npm run build --prefix client` for production. Configure the web host to serve `index.html` for client-side routes.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Application layout
 
-## React Compiler
+`src/features` contains auth, products, cart, profile, orders, bulk orders and dashboard modules. Shared UI and layouts live in `src/components`. Route definitions in `src/routes` feed the application router in `src/app`. Feature services use the shared HTTP client in `src/lib`.
 
-The React Compiler is enabled on this template. See [this documentation](https://react.dev/learn/react-compiler) for more information.
+Guests can browse the catalogue. Customers manage addresses, review their cart, place retail orders and submit bulk enquiries. Administrators manage the catalogue and process orders and enquiries through `/admin`.
 
-Note: This will impact Vite dev & build performances.
-You can also try [the experimental native React Compiler support in plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react/README.md#rust-react-compiler) by using `compiler: true` in the plugin options instead of using the Babel plugin.
+## Verification
 
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+Run `npm run lint:client`, `npm run test:client` and `npm run build:client` from the repository root. The full-stack gate is `npm run quality:check`. Configure the isolated test database described in the server guide to include checkout integration tests.

@@ -44,10 +44,12 @@ before(async () => {
   mock.method(
     collection,
     'findOneAndUpdate',
-    async ({ _id }, update, options) => {
+    async ({ _id, stock }, update, options) => {
       assert.equal(options.returnDocument, 'after')
       const doc = records.get(String(_id))
-      return doc ? Object.assign(doc, update.$set) : null
+      return doc && (stock === undefined || stock === doc.stock)
+        ? Object.assign(doc, update.$set)
+        : null
     },
   )
   mock.method(collection, 'findOneAndDelete', async ({ _id }) => {
@@ -70,6 +72,7 @@ async function request(
   body,
   user = admin,
   base = '/api/products',
+  expectedStock = '2',
 ) {
   const response = await fetch(
     'http://127.0.0.1:' + server.address().port + base + path,
@@ -77,6 +80,8 @@ async function request(
       method,
       headers: {
         'Content-Type': 'application/json',
+        ...(method === 'PUT' &&
+          expectedStock !== null && { 'X-Expected-Stock': expectedStock }),
         ...(user && { Authorization: 'Bearer ' + createAuthToken(user) }),
       },
       body: method === 'GET' ? undefined : JSON.stringify(body),
@@ -127,6 +132,8 @@ test('admin can create, read, update and delete through both route prefixes', as
   assert.equal((await request('GET', 200, path)).product.stock, 2)
   await request('PUT', 200, path, { price: 0 })
   await request('PUT', 200, path, { stock: 0, isActive: false })
+  await request('PUT', 409, path, { stock: 7 })
+  await request('PUT', 400, path, { stock: 7 }, admin, '/api/products', null)
   const updated = (await request('GET', 200, path)).product
   assert.equal(updated.price, 0)
   assert.equal(updated.stock, 0)

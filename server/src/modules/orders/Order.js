@@ -7,6 +7,8 @@ const orderProductSchema = new mongoose.Schema(
       ref: 'Product',
       required: [true, 'Product is required'],
     },
+    name: String,
+    imageUrl: String,
     quantity: {
       type: Number,
       required: [true, 'Quantity is required'],

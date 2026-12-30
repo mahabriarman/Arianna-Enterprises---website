@@ -18,7 +18,9 @@ export async function createOrder(req, res) {
 
 export async function getMyOrders(req, res) {
   const orders = await Order.find({ user: req.user.userId })
-    .select('createdAt status totalAmount products.product products.quantity')
+    .select(
+      'createdAt status totalAmount products.product products.name products.quantity',
+    )
     .sort({ createdAt: -1, _id: -1 })
     .populate('products.product', 'name')
     .lean()
@@ -27,8 +29,8 @@ export async function getMyOrders(req, res) {
     new ApiResponse(200, 'Orders retrieved.', {
       orders: orders.map((order) => ({
         ...orderSummary(order),
-        products: order.products.map(({ product, quantity }) => ({
-          name: product?.name ?? null,
+        products: order.products.map(({ product, name, quantity }) => ({
+          name: name ?? product?.name ?? null,
           quantity,
         })),
       })),

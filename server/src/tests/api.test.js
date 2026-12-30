@@ -95,3 +95,19 @@ test('ApiError should create a standard application error', () => {
   assert.equal(error.code, 'INVALID_PASSWORD')
   assert.equal(error.isOperational, true)
 })
+
+test('malformed credentials return a client error and repeated login attempts are throttled', async () => {
+  const post = (path) =>
+    fetch(baseUrl + '/api/v1/auth/' + path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: 'Fixture', email: [], password: {} }),
+    })
+  assert.equal((await post('register')).status, 400)
+  for (let attempt = 0; attempt < 15; attempt++)
+    assert.equal((await post('login')).status, 400)
+  const limited = await post('login')
+  assert.equal(limited.status, 429)
+  assert.ok(Number(limited.headers.get('Retry-After')) > 0)
+  assert.equal(limited.headers.get('Cache-Control'), 'private, no-store')
+})

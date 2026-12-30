@@ -1,8 +1,8 @@
-import cartRoutes from './cartRoutes.js'
-import productRoutes from './productRoutes.js'
+import cartRoutes from '../modules/cart/cartRoutes.js'
+import productRoutes from '../modules/products/productRoutes.js'
 import { Router } from 'express'
-import authRoutes from './authRoutes.js'
-import userRoutes from './userRoutes.js'
+import authRoutes from '../modules/auth/authRoutes.js'
+import userRoutes from '../modules/users/userRoutes.js'
 import ApiResponse from '../utils/apiResponse.js'
 import { HTTP_STATUS } from '../utils/constants.js'
 

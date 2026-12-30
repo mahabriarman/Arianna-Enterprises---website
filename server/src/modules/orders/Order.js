@@ -56,6 +56,20 @@ const orderSchema = new mongoose.Schema(
       required: [true, 'Delivery address is required'],
       trim: true,
     },
+    customerSnapshot: {
+      type: new mongoose.Schema(
+        { name: String, email: String, phone: String },
+        { _id: false },
+      ),
+    },
+    checkout: {
+      type: new mongoose.Schema(
+        { key: String, token: String, address: mongoose.Schema.Types.ObjectId },
+        { _id: false },
+      ),
+      select: false,
+    },
+    stockReserved: { type: Boolean, select: false },
     status: {
       type: String,
       enum: [
@@ -71,6 +85,14 @@ const orderSchema = new mongoose.Schema(
   },
   {
     timestamps: true,
+  },
+)
+
+orderSchema.index(
+  { user: 1, 'checkout.key': 1 },
+  {
+    unique: true,
+    partialFilterExpression: { 'checkout.key': { $exists: true } },
   },
 )
 

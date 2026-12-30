@@ -1,8 +1,11 @@
 import Order from './Order.js'
+import Product from '../products/Product.js'
 import ApiError from '../../utils/apiError.js'
 import ApiResponse from '../../utils/apiResponse.js'
 import validateObjectId from '../../utils/validateObjectId.js'
 import { orderSummary } from './orderDetails.js'
+import { quantitiesByProduct } from '../cart/cartPricing.js'
+import { orderTransaction } from './orderTransaction.js'
 
 export const orderStatuses = Order.schema.path('status').enumValues
 
@@ -41,7 +44,9 @@ export async function updateOrderStatus(req, res) {
     })
   }
 
-  const current = await Order.findById(id).select('status').lean()
+  const current = await Order.findById(id)
+    .select('status +stockReserved')
+    .lean()
   if (!current) {
     throw new ApiError({
       statusCode: 404,
@@ -66,15 +71,55 @@ export async function updateOrderStatus(req, res) {
     })
   }
 
-  // The predicate prevents two requests that read the same status from both winning.
-  const updated = await Order.findOneAndUpdate(
-    { _id: id, status: current.status },
-    { $set: { status: body.status } },
-    { returnDocument: 'after', runValidators: true },
-  )
-    .select('createdAt status totalAmount')
-    .lean()
-  if (!updated) throw conflict()
+  const restore = current.stockReserved && body.status === 'Cancelled'
+  const update = async (session) => {
+    // The status predicate makes concurrent cancellation requests mutually exclusive.
+    const order = await Order.findOneAndUpdate(
+      { _id: id, status: current.status },
+      {
+        $set: { status: body.status, ...(restore && { stockReserved: false }) },
+      },
+      {
+        returnDocument: 'after',
+        runValidators: true,
+        ...(session && { session }),
+      },
+    )
+      .select(
+        restore
+          ? 'createdAt status totalAmount products'
+          : 'createdAt status totalAmount',
+      )
+      .lean()
+    if (!order) throw conflict()
+    if (restore) {
+      const quantities = quantitiesByProduct(order.products)
+      for (const [productId, quantity] of [...quantities].sort(([a], [b]) =>
+        a.localeCompare(b),
+      )) {
+        const result = await Product.updateOne(
+          {
+            _id: productId,
+            stock: { $lte: Number.MAX_SAFE_INTEGER - quantity },
+          },
+          { $inc: { stock: quantity } },
+          { session },
+        )
+        if (
+          !result.matchedCount &&
+          (await Product.exists({ _id: productId }).session(session))
+        ) {
+          throw new ApiError({
+            statusCode: 409,
+            code: 'STOCK_RESTORE_LIMIT',
+            message: 'Cancellation would exceed the supported stock quantity.',
+          })
+        }
+      }
+    }
+    return order
+  }
+  const updated = restore ? await orderTransaction(update) : await update()
 
   res.json(
     new ApiResponse(200, 'Order status updated.', {

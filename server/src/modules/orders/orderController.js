@@ -3,6 +3,18 @@ import ApiError from '../../utils/apiError.js'
 import ApiResponse from '../../utils/apiResponse.js'
 import validateObjectId from '../../utils/validateObjectId.js'
 import { orderDetails, orderSummary } from './orderDetails.js'
+import { placeOrder } from './orderCheckout.js'
+
+export async function createOrder(req, res) {
+  const order = await placeOrder(
+    req.user.userId,
+    req.body,
+    req.get('Idempotency-Key'),
+  )
+  res
+    .status(201)
+    .json(new ApiResponse(201, 'Order placed.', { order: orderSummary(order) }))
+}
 
 export async function getMyOrders(req, res) {
   const orders = await Order.find({ user: req.user.userId })

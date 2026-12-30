@@ -3,6 +3,12 @@ import Product from '../products/Product.js'
 import ApiError from '../../utils/apiError.js'
 import ApiResponse from '../../utils/apiResponse.js'
 import validateObjectId from '../../utils/validateObjectId.js'
+import {
+  checkoutToken,
+  quantitiesByProduct,
+  unitPaise,
+  variantExists,
+} from './cartPricing.js'
 
 function fail(message, statusCode = 400, code = 'INVALID_CART_ITEM') {
   throw new ApiError({ message, statusCode, code })
@@ -33,12 +39,6 @@ async function loadProducts(cart, extraId) {
   return new Map(products.map((p) => [p.id, p]))
 }
 
-function variantExists(product, item) {
-  return (
-    product.sizes.includes(item.size) && product.colours.includes(item.colour)
-  )
-}
-
 function quantityFor(cart, id) {
   return cart.items.reduce(
     (sum, item) => (item.product.equals(id) ? sum + item.quantity : sum),
@@ -58,19 +58,13 @@ function checkStock(product, quantity) {
 function respond(res, cart, products, message) {
   let totalQuantity = 0
   let subtotalPaise = 0
-  const quantities = new Map()
-  for (const item of cart.items) {
-    const id = String(item.product)
-    quantities.set(id, (quantities.get(id) ?? 0) + item.quantity)
-  }
+  const quantities = quantitiesByProduct(cart.items)
   const items = cart.items.map((item) => {
     const product = products.get(String(item.product))
     const valid = product && variantExists(product, item)
     const combined = quantities.get(String(item.product))
     const available = Boolean(valid && combined <= product.stock)
-    const paise = available
-      ? Math.round(product.price * 100) * item.quantity
-      : 0
+    const paise = available ? unitPaise(product.price) * item.quantity : 0
     subtotalPaise += paise
     totalQuantity += item.quantity
     return {
@@ -92,7 +86,12 @@ function respond(res, cart, products, message) {
   })
   res.json(
     new ApiResponse(200, message, {
-      cart: { items, totalQuantity, subtotal: subtotalPaise / 100 },
+      cart: {
+        items,
+        totalQuantity,
+        subtotal: subtotalPaise / 100,
+        ...(items.length && { checkoutToken: checkoutToken(cart, products) }),
+      },
     }),
   )
 }

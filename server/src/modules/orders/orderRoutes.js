@@ -1,7 +1,7 @@
 import { Router } from 'express'
 import { authenticate } from '../../middleware/authMiddleware.js'
 import ApiError from '../../utils/apiError.js'
-import { getMyOrders, getOrder } from './orderController.js'
+import { createOrder, getMyOrders, getOrder } from './orderController.js'
 
 const router = Router()
 
@@ -24,6 +24,7 @@ router.use(
 )
 
 router.get('/my-orders', getMyOrders)
+router.post('/', createOrder)
 router.get('/:id', getOrder)
 
 export default router

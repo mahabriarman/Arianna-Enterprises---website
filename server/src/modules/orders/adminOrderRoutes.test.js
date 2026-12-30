@@ -82,8 +82,14 @@ before(async () => {
           (order) =>
             (!filter._id || order._id.equals(filter._id)) &&
             (!filter.status || order.status === filter.status) &&
-            (!filter.user ||
-              filter.user.$in.some((id) => order.user.equals(id))),
+            (!filter.$or ||
+              filter.$or.some((branch) =>
+                branch.user
+                  ? branch.user.$in.some((id) => order.user.equals(id))
+                  : branch['customerSnapshot.email'].test(
+                      order.customerSnapshot?.email ?? '',
+                    ),
+              )),
         )
         .sort((a, b) => b.createdAt - a.createdAt)
         .map(copyOrder)

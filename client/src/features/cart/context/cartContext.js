@@ -11,7 +11,9 @@ export function useCartState(customer) {
   const [busy, setBusy] = useState(false)
   const pending = useRef(false)
   const version = useRef(0)
-  const viewingCart = Boolean(useMatch('/customer/cart'))
+  const cartRoute = useMatch('/customer/cart')
+  const checkoutRoute = useMatch('/customer/checkout')
+  const cartView = (cartRoute ?? checkoutRoute)?.pathname
 
   useEffect(() => {
     if (!customer) return
@@ -34,7 +36,7 @@ export function useCartState(customer) {
     return () => {
       active = false
     }
-  }, [customer, viewingCart])
+  }, [customer, cartView])
 
   async function changeCart(operation) {
     if (pending.current) return false

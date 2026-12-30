@@ -34,8 +34,11 @@ export const AuthProvider = ({ children }) => {
       }
     }
 
+    const expireSession = () => setUser(null)
+    window.addEventListener('auth-session-expired', expireSession)
     loadCurrentUser()
     return () => {
+      window.removeEventListener('auth-session-expired', expireSession)
       active = false
     }
   }, [])

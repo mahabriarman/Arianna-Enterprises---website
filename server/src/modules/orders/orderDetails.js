@@ -12,9 +12,9 @@ export function orderDetails(order) {
     ...orderSummary(order),
     deliveryAddress: order.deliveryAddress,
     products: order.products.map(
-      ({ product, quantity, size, colour, price }) => ({
-        name: product?.name ?? null,
-        imageUrl: product?.imageUrl ?? null,
+      ({ product, name, imageUrl, quantity, size, colour, price }) => ({
+        name: name ?? product?.name ?? null,
+        imageUrl: imageUrl ?? product?.imageUrl ?? null,
         quantity,
         size,
         colour,

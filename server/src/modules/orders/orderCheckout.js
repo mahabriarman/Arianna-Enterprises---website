@@ -80,7 +80,7 @@ export async function placeOrder(user, body, key) {
         _id: { $in: [...quantities.keys()] },
         isActive: true,
       })
-        .select('price sizes colours stock')
+        .select('name imageUrl price sizes colours stock')
         .session(session)
       const byId = new Map(products.map((product) => [product.id, product]))
       let totalPaise = 0
@@ -104,6 +104,8 @@ export async function placeOrder(user, body, key) {
         }
         return {
           product: item.product,
+          name: product.name,
+          imageUrl: product.imageUrl,
           quantity: item.quantity,
           size: item.size,
           colour: item.colour,

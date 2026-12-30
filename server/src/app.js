@@ -2,6 +2,7 @@ import cartRoutes from './modules/cart/cartRoutes.js'
 import productRoutes from './modules/products/productRoutes.js'
 import express from 'express'
 import cors from 'cors'
+import { env } from './config/env.js'
 import router from './routes/index.js'
 import userRoutes from './modules/users/userRoutes.js'
 import orderRoutes from './modules/orders/orderRoutes.js'
@@ -16,7 +17,10 @@ import errorHandler from './middleware/errorHandler.js'
 const app = express()
 
 // Enable CORS
-app.use(cors())
+app.disable('x-powered-by')
+app.use(
+  cors({ origin: env.NODE_ENV === 'production' ? env.CLIENT_ORIGINS : '*' }),
+)
 
 // Parse JSON request bodies
 app.use(express.json({ limit: '10mb' }))

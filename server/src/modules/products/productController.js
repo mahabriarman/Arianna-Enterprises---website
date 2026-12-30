@@ -97,11 +97,39 @@ export async function getProductById(req, res) {
 }
 
 export async function updateProduct(req, res) {
-  const product = await Product.findByIdAndUpdate(
-    productId(req),
-    { $set: productData(req.body) },
+  const filter = { _id: productId(req) }
+  const data = productData(req.body)
+  if (Object.hasOwn(data, 'stock')) {
+    const expected = req.get('X-Expected-Stock')
+    if (
+      !/^\d+$/.test(expected ?? '') ||
+      !Number.isSafeInteger(Number(expected))
+    ) {
+      throw new ApiError({
+        statusCode: 400,
+        code: 'EXPECTED_STOCK_REQUIRED',
+        message: 'Supply the stock quantity from the product you reviewed.',
+      })
+    }
+    filter.stock = Number(expected)
+  }
+  const product = await Product.findOneAndUpdate(
+    filter,
+    { $set: data },
     { runValidators: true, returnDocument: 'after' },
   )
+  if (
+    !product &&
+    filter.stock !== undefined &&
+    (await Product.exists({ _id: filter._id }))
+  ) {
+    throw new ApiError({
+      statusCode: 409,
+      code: 'STOCK_CHANGED',
+      message:
+        'Stock changed. Reload the product and review its quantity before saving.',
+    })
+  }
   sendProduct(res, product, 'Product updated.')
 }
 

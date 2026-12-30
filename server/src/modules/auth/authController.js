@@ -16,9 +16,17 @@ const getSafeUser = (user) => ({
 
 export const register = async (req, res, next) => {
   try {
-    const { name, email, password, phone } = req.body
+    const { name, email, password, phone } = req.body ?? {}
 
-    if (!name || !email || !password) {
+    if (
+      typeof name !== 'string' ||
+      !name.trim() ||
+      typeof email !== 'string' ||
+      !email.trim() ||
+      typeof password !== 'string' ||
+      !password ||
+      (phone != null && typeof phone !== 'string')
+    ) {
       return next(
         new ApiError({
           message: 'Name, email and password are required',
@@ -79,9 +87,14 @@ export const register = async (req, res, next) => {
 
 export const login = async (req, res, next) => {
   try {
-    const { email, password } = req.body
+    const { email, password } = req.body ?? {}
 
-    if (!email || !password) {
+    if (
+      typeof email !== 'string' ||
+      !email.trim() ||
+      typeof password !== 'string' ||
+      !password
+    ) {
       return next(
         new ApiError({
           message: 'Email and password are required',

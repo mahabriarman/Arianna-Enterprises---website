@@ -8,6 +8,8 @@ function CustomerLayout() {
   if (loading) return <p className="container">Loading your account...</p>
   if (!user) return <Navigate to="/login" replace state={{ from: location }} />
 
+  if (user.role !== 'customer') return <Navigate to="/admin" replace />
+
   return (
     <div className="customer-layout">
       <Outlet />

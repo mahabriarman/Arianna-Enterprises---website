@@ -72,14 +72,16 @@ after(async () => {
 
 async function request(
   path,
-  { user = owner, method = 'GET', body, key, prefix = '/api' } = {},
+  { user = owner, method = 'GET', body, key, prefix = '/api', token } = {},
 ) {
   const response = await fetch(
     'http://127.0.0.1:' + server.address().port + prefix + path,
     {
       method,
       headers: {
-        ...(user && { Authorization: 'Bearer ' + createAuthToken(user) }),
+        ...((token || user) && {
+          Authorization: 'Bearer ' + (token ?? createAuthToken(user)),
+        }),
         ...(body && { 'Content-Type': 'application/json' }),
         ...(key && { 'Idempotency-Key': key }),
       },
@@ -185,13 +187,41 @@ test(
     assert.equal(detail.customer.email, owner.email)
     assert.equal(detail.deliveryAddress, customer.deliveryAddress)
 
-    await Product.updateOne({ _id: product.id }, { $set: { price: 100 } })
+    const staleEdit = await fetch(
+      'http://127.0.0.1:' +
+        server.address().port +
+        '/api/products/' +
+        product.id,
+      {
+        method: 'PUT',
+        headers: {
+          Authorization: 'Bearer ' + createAuthToken(admin),
+          'Content-Type': 'application/json',
+          'X-Expected-Stock': String(product.stock),
+        },
+        body: JSON.stringify({ stock: 12 }),
+      },
+    )
+    assert.equal(staleEdit.status, 409)
+    assert.equal((await Product.findById(product.id)).stock, 2)
+    await Product.deleteOne({ _id: product.id })
     await User.updateOne(
       { _id: owner.id },
       { $set: { 'addresses.0.line1': 'Changed address' } },
     )
     const historical = (await request('/orders/' + order._id)).data.order
     assert.equal(historical.products[0].price, 29.96)
+    assert.equal(historical.products[0].name, product.name)
+    const summary = (await request('/orders/my-orders')).data.orders.find(
+      (item) => item._id === order._id,
+    )
+    assert.equal(summary.products[0].name, product.name)
+    assert.equal(historical.products[0].imageUrl, product.imageUrl)
+    assert.deepEqual(
+      (await request('/admin/orders/' + order._id, { user: admin })).data.order
+        .products,
+      historical.products,
+    )
     assert.match(historical.deliveryAddress, /12 Cotton Lane/)
   },
 )
@@ -346,5 +376,108 @@ test(
     )
     assert.equal((await Cart.findById(cart.id)).items.length, 2)
     assert.equal((await Product.findById(product.id)).stock, 5)
+  },
+)
+
+test(
+  'registered shopper completes checkout and a bulk enquiry through authenticated HTTP endpoints',
+  options,
+  async () => {
+    const credentials = {
+      email: 'flow@example.test',
+      password: 'local-fixture-password',
+    }
+    const auth = (path, body, token) =>
+      request('/auth/' + path, {
+        method: 'POST',
+        prefix: '/api/v1',
+        user: null,
+        body,
+        token,
+      })
+    const registered = await auth('register', {
+      ...credentials,
+      name: 'Flow Customer',
+    })
+    assert.equal(registered.http, 201, registered.message)
+    const login = await auth('login', credentials)
+    assert.equal(login.http, 200)
+    const token = login.data.token
+    const customer = (path, method = 'GET', body, key) =>
+      request(path, { method, body, key, token })
+    const { product } = await fixture()
+    assert.ok(
+      (await customer('/products')).data.products.some(
+        (item) => item._id === product.id,
+      ),
+    )
+    assert.equal(
+      (await customer('/products/' + product.id)).data.product.name,
+      product.name,
+    )
+    const address = await customer('/users/addresses', 'POST', {
+      line1: '12 Cotton Lane',
+      city: 'Mumbai',
+      state: 'Maharashtra',
+      country: 'India',
+      postalCode: '400001',
+    })
+    assert.equal(address.http, 201, address.message)
+    assert.equal(address.data.address.isDefault, true)
+    const added = await customer('/cart/items', 'POST', {
+      productId: product.id,
+      quantity: 1,
+      size: 'M',
+      colour: 'Blue',
+    })
+    assert.equal(added.data.cart.totalQuantity, 1)
+    const reloaded = (await customer('/cart')).data.cart
+    assert.equal(reloaded.totalQuantity, 1)
+    const placed = await customer(
+      '/orders',
+      'POST',
+      {
+        checkoutToken: reloaded.checkoutToken,
+        addressId: address.data.address._id,
+      },
+      randomUUID(),
+    )
+    assert.equal(placed.http, 201, placed.message)
+    assert.equal((await customer('/cart')).data.cart.totalQuantity, 0)
+    const id = placed.data.order._id
+    assert.equal((await customer('/orders/my-orders')).data.orders[0]._id, id)
+    assert.equal(
+      (await customer('/orders/' + id)).data.order.products[0].name,
+      product.name,
+    )
+    assert.equal(
+      (
+        await request('/admin/orders/' + id + '/status', {
+          user: admin,
+          method: 'PATCH',
+          body: { status: 'Confirmed' },
+        })
+      ).http,
+      200,
+    )
+    const enquiry = await customer('/bulk-orders', 'POST', {
+      name: 'Flow Customer',
+      email: credentials.email,
+      phone: '1234567890',
+      productId: product.id,
+      quantity: 20,
+      sizeRequirements: 'M',
+      colourRequirements: 'Blue',
+    })
+    assert.equal(enquiry.http, 201, enquiry.message)
+    assert.ok(
+      (await request('/admin/bulk-orders', { user: admin })).data.requests.some(
+        (item) => item._id === enquiry.data.request._id,
+      ),
+    )
+    assert.equal((await Product.findById(product.id)).stock, product.stock - 1)
+    assert.equal((await customer('/orders/my-orders')).data.orders.length, 1)
+    assert.equal((await auth('logout', undefined, token)).http, 200)
+    assert.equal((await customer('/cart')).code, 'SESSION_EXPIRED')
   },
 )

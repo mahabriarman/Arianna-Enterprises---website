@@ -1,382 +1,45 @@
-# Arianna Enterprises Backend
+# Arianna Enterprises API
 
-Backend API for the Arianna Enterprises application, built using Node.js, Express.js, and MongoDB with Mongoose.
+## Local setup
 
-## 1. Getting Started
+Use Node.js 24, npm and MongoDB. From the repository root run `npm ci`, `npm ci --prefix server` and `npm ci --prefix client`. Copy `server/.env.example` to `server/.env`.
 
-### Requirements
+| Variable               | Purpose                                                                 |
+| ---------------------- | ----------------------------------------------------------------------- |
+| PORT                   | API listener, e.g. 5000                                                 |
+| MONGODB_URI            | Application database connection string with a database name             |
+| JWT_SECRET             | Random signing secret. Use at least 32 characters in production.        |
+| NODE_ENV               | development, test or production                                         |
+| CLIENT_ORIGINS         | Comma-separated exact frontend origins required in production           |
+| ORDER_TEST_MONGODB_URI | Dedicated local test replica set URI used by checkout integration tests |
 
-- Node.js (version 24 or higher)
-- npm
-- MongoDB Atlas account or a local MongoDB instance
+Checkout and cancellation use transactions. Use Atlas or a replica set. For local development create an empty data directory, then run the following commands in separate terminals. Use an unused port and directory.
 
-### Installation
-
-From the project root, install backend dependencies:
-
-```bash
-npm install --prefix server
+```sh
+mongod --dbpath ./mongo-data --bind_ip 127.0.0.1 --port 27018 --replSet rs0
+mongosh "mongodb://127.0.0.1:27018/?directConnection=true" --eval 'rs.initiate({_id:"rs0",members:[{_id:0,host:"127.0.0.1:27018"}]})'
 ```
 
-### Environment Configuration
+After the member becomes primary, set `MONGODB_URI=mongodb://127.0.0.1:27018/arianna_dev?replicaSet=rs0`. Start with `npm run dev --prefix server` or `npm start --prefix server`. Check `GET /api/v1/health`.
 
-Create a `.env` file inside the `server` directory.
+## Modules and API
 
-Add the following variables:
+Models, controllers, routes and feature tests live in `src/modules`. Shared configuration, middleware and response utilities live in `src/config`, `src/middleware` and `src/utils`. Use the following resources under `/api/v1`. Authenticated requests carry an `Authorization: Bearer <token>` header.
 
-```env
-PORT=5000
-NODE_ENV=development
-MONGODB_URI=your_mongodb_connection_string
-```
+| Resource                                | Methods and access                                                                                                                                                                               |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| /auth/register, /auth/login             | POST credentials. Registration creates customers.                                                                                                                                                |
+| /auth/me, /auth/logout                  | Authenticated GET current user or POST logout                                                                                                                                                    |
+| /products, /products/:id                | GET active catalogue or product. Admins can see inactive products and POST, PUT or DELETE products. Stock updates require the original quantity in X-Expected-Stock. A stale update returns 409. |
+| /users/profile, /users/addresses        | Authenticated GET/PUT profile and GET/POST addresses. PUT/DELETE a saved address by ID.                                                                                                          |
+| /cart, /cart/items, /cart/items/:itemId | Customers GET/DELETE cart, POST a variant and quantity, PUT quantity or DELETE a line.                                                                                                           |
+| /orders                                 | Customers POST addressId and checkoutToken from the reviewed cart with a UUID v4 Idempotency-Key header. Retry the same request with the same key.                                               |
+| /orders/my-orders, /orders/:id          | Customers GET their own order history and detail. New orders preserve name, image URL, price and address at purchase.                                                                            |
+| /admin/orders, /admin/orders/:id        | Admin GET list and detail. PATCH /admin/orders/:id/status with status and X-Expected-Order-Status from the reviewed order.                                                                       |
+| /bulk-orders, /admin/bulk-orders        | Customer POST a named or catalogue product enquiry. Admin GET enquiries.                                                                                                                         |
 
-Never commit your `.env` file or expose database credentials.
+Successful responses include `success`, `message` and endpoint-specific `data`. Errors carry a message and code. Product stock is shared across variants. A stale checkout requires reviewing the cart again.
 
-### Run the Backend
+## Tests
 
-Development mode:
-
-```bash
-npm run dev --prefix server
-```
-
-Production mode:
-
-```bash
-npm start --prefix server
-```
-
-The API runs at:
-
-`http://localhost:5000`
-
-## 2. API Health Check
-
-Endpoint:
-
-`GET /api/v1/health`
-
-This endpoint checks whether the API is running.
-
-Example successful response:
-
-```json
-{
-  "success": true,
-  "message": "Arianna Enterprises API is running",
-  "data": null,
-  "pagination": null
-}
-```
-
-## 3. Database Models
-
-Database models are available inside `src/models/`.
-
-### User
-
-File: `src/models/User.js`
-
-Fields:
-
-- `name` - Required user name.
-- `email` - Required, unique email address.
-- `password` - Required password hash, minimum 8 characters.
-- `phone` - Optional contact number.
-- `role` - `customer` or `admin`. Defaults to `customer`.
-- `createdAt` and `updatedAt` - Automatically managed timestamps.
-
-Passwords must be hashed before saving. Plain-text passwords must never be stored.
-
-### Product
-
-File: `src/models/Product.js`
-
-Fields:
-
-- `name` - Required product name.
-- `description` - Required product description.
-- `category` - Required product category.
-- `price` - Required, non-negative price.
-- `sizes` - Required array of available sizes.
-- `colours` - Required array of available colours.
-- `stock` - Available quantity, non-negative.
-- `imageUrl` - Required product image URL.
-- `isActive` - Defaults to `true`.
-- `createdAt` and `updatedAt` - Automatically managed timestamps.
-
-### Cart
-
-File: `src/models/Cart.js`
-
-Fields:
-
-- `user` - Required reference to User. One cart per user.
-- `items` - Array of cart items containing:
-  - `product` - Reference to Product.
-  - `quantity` - Required, minimum 1.
-  - `size` - Required selected size.
-  - `colour` - Required selected colour.
-- `createdAt` and `updatedAt` - Automatically managed timestamps.
-
-### Order
-
-File: `src/models/Order.js`
-
-Fields:
-
-- `user` - Required reference to User.
-- `products` - Required array of purchased products containing:
-  - `product` - Reference to Product.
-  - `quantity` - Required, minimum 1.
-  - `size` - Required selected size.
-  - `colour` - Required selected colour.
-  - `price` - Price recorded at purchase time.
-- `totalAmount` - Required, non-negative order amount.
-- `deliveryAddress` - Required delivery address.
-- `status` - Defaults to `Pending`.
-
-Allowed order statuses:
-
-- `Pending`
-- `Confirmed`
-- `Processing`
-- `Shipped`
-- `Delivered`
-- `Cancelled`
-
-- `createdAt` and `updatedAt` - Automatically managed timestamps.
-
-### BulkOrderRequest
-
-File: `src/models/BulkOrderRequest.js`
-
-Fields:
-
-- `name` - Required customer name.
-- `email` - Required contact email.
-- `phone` - Required contact number.
-- `companyName` - Optional company name.
-- `productDetails` - Required bulk product details.
-- `quantity` - Required, minimum 1.
-- `status` - Defaults to `Pending`.
-
-Allowed bulk request statuses:
-
-- `Pending`
-- `Reviewed`
-- `Approved`
-- `Rejected`
-
-- `createdAt` and `updatedAt` - Automatically managed timestamps.
-
-## 4. Model Relationships
-
-The models use MongoDB ObjectId references.
-
-```text
-User
- ├── Cart (one cart per user)
- │    └── Cart Items
- │         └── Product
- │
- └── Orders (one user can have multiple orders)
-      └── Order Products
-           └── Product
-
-BulkOrderRequest
- └── Independent customer inquiry
-```
-
-Cart and Order reference Product documents instead of duplicating complete product records.
-
-Order items preserve the product price at purchase time.
-
-## 5. Standard API Request and Response Contracts
-
-All API endpoints should follow consistent request and response structures.
-
-### Example Request
-
-`POST /api/v1/example`
-
-Content-Type:
-
-`application/json`
-
-```json
-{
-  "name": "Test Product",
-  "price": 500
-}
-```
-
-### Successful Response
-
-Use the `ApiResponse` utility.
-
-```json
-{
-  "success": true,
-  "message": "Resource fetched successfully",
-  "data": {},
-  "pagination": null
-}
-```
-
-### Error Response
-
-Errors should be handled using the global error handler.
-
-Example validation error response:
-
-````json
-{
-  "success": false,
-  "message": "Validation failed",
-  "code": "VALIDATION_ERROR",
-  "errors": [
-    {
-      "field": "email",
-      "message": "Email is required"
-    }
-  ]
-}```
-
-### Pagination
-
-When an endpoint supports pagination, the response should include pagination information in the `pagination` field.
-
-Example:
-
-```json
-{
-  "success": true,
-  "message": "Products fetched successfully",
-  "data": [],
-  "pagination": {
-    "page": 1,
-    "limit": 10,
-    "total": 25
-  }
-}
-````
-
-## 6. Standard API Utilities
-
-Reusable utilities are available inside `src/utils/`.
-
-### ApiError
-
-File: `src/utils/apiError.js`
-
-Creates standardized application errors.
-
-Example:
-
-```js
-throw new ApiError({
-  message: 'User not found',
-  statusCode: 404,
-  code: 'USER_NOT_FOUND',
-})
-```
-
-Optional `errors` can contain additional validation details.
-
-### ApiResponse
-
-File: `src/utils/apiResponse.js`
-
-Creates a standardized successful API response.
-
-Example:
-
-```js
-const response = new ApiResponse(200, 'User fetched successfully', user)
-
-res.status(200).json(response)
-```
-
-The response contains:
-
-- `success`
-- `message`
-- `data`
-- `pagination`
-
-### asyncHandler
-
-File: `src/utils/asyncHandler.js`
-
-Wraps asynchronous route handlers and forwards rejected promises to the global error handler.
-
-### validateObjectId
-
-File: `src/utils/validateObjectId.js`
-
-Checks whether a value is a valid MongoDB ObjectId.
-
-### Constants
-
-File: `src/utils/constants.js`
-
-Contains shared HTTP status codes and API messages.
-
-## 7. Middleware
-
-Reusable middleware is available inside `src/middleware/`.
-
-- `notFound.js` handles requests to unknown routes.
-- `errorHandler.js` handles application errors and unexpected errors centrally.
-- `validation.js` provides reusable request-validation middleware.
-
-## 8. Global Error Handling
-
-The global error handler handles:
-
-- Application errors created using `ApiError`.
-- Invalid JSON request bodies.
-- Mongoose validation errors.
-- Mongoose CastErrors.
-- Unexpected server errors.
-
-Stack traces are included only in development mode.
-
-## 9. Middleware Order
-
-The Express application uses middleware in this order:
-
-1. CORS
-2. JSON body parser
-3. API routes
-4. 404 handler
-5. Global error handler
-
-Keep the 404 handler before the global error handler.
-
-## 10. Testing
-
-Run backend tests:
-
-```bash
-npm test --prefix server
-```
-
-Run the complete project quality check from the root directory:
-
-```bash
-npm run quality:check
-```
-
-Tests use Node.js built-in test runner.
-
-## 11. Development Guidelines
-
-- Reuse shared API utilities in feature modules.
-- Avoid duplicating error-handling or response logic.
-- Use appropriate HTTP status codes.
-- Never expose sensitive configuration or stack traces in production.
-- Keep business-specific logic inside feature modules.
-- Validate incoming request data before database operations.
-- Never store plain-text passwords.
+Set the test shell environment to `NODE_ENV=test`, a test-only `JWT_SECRET`, a valid `PORT`, a local `MONGODB_URI` and an `ORDER_TEST_MONGODB_URI` such as `mongodb://127.0.0.1:27018/?replicaSet=rs0` pointing at a dedicated test instance. The suite creates and drops a uniquely named test database. Run `npm test --prefix server` or `npm run quality:check` from the repository root. Without the test replica URI the transactional tests skip.

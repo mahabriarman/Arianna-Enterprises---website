@@ -16,8 +16,25 @@
   gap: 1rem;
   flex-wrap: wrap;
 }
-.catalogue .common-select-group {
-  width: min(100%, 16rem);
+.catalogue-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  align-items: end;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.catalogue-filters .common-button {
+  justify-self: start;
+}
+
+.catalogue-price-error {
+  grid-column: 1 / -1;
+  color: var(--color-danger);
+}
+
+.catalogue-result-count {
+  margin-bottom: 1rem;
 }
 .catalogue h1,
 .catalogue h2 {
@@ -158,8 +175,5 @@
   }
   .catalogue-detail img {
     max-height: 55vh;
-  }
-  .catalogue .common-select-group {
-    width: 100%;
   }
 }

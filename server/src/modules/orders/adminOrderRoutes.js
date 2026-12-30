@@ -1,6 +1,7 @@
 import { Router } from 'express'
 import { authenticate, requireAdmin } from '../../middleware/authMiddleware.js'
 import { getAdminOrder, getAdminOrders } from './adminOrderController.js'
+import { updateOrderStatus } from './orderStatus.js'
 
 const router = Router()
 
@@ -15,5 +16,6 @@ router.use(
 
 router.get('/', getAdminOrders)
 router.get('/:id', getAdminOrder)
+router.patch('/:id/status', updateOrderStatus)
 
 export default router

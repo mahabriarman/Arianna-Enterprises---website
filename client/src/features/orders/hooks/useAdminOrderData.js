@@ -3,6 +3,7 @@ import apiClient from '../../../lib/apiClient.js'
 
 export default function useAdminOrderData(path) {
   const [result, setResult] = useState(null)
+  const [revision, setRevision] = useState(0)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -23,7 +24,25 @@ export default function useAdminOrderData(path) {
       },
     )
     return () => controller.abort()
-  }, [path])
+  }, [path, revision])
 
-  return result?.path === path ? result : { statuses: result?.statuses }
+  const current =
+    result?.path === path ? result : { statuses: result?.statuses }
+  return {
+    ...current,
+    refresh: () => setRevision((value) => value + 1),
+    applyStatus: ({ order, allowedStatuses }) =>
+      setResult((previous) =>
+        previous?.path === path && previous.data?.order
+          ? {
+              ...previous,
+              data: {
+                ...previous.data,
+                allowedStatuses,
+                order: { ...previous.data.order, ...order },
+              },
+            }
+          : previous,
+      ),
+  }
 }

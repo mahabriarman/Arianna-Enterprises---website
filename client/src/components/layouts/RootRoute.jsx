@@ -50,11 +50,13 @@ function Session() {
                   <Link to="/admin">Admin Dashboard</Link>
                   <Link to="/admin/products">Manage Products</Link>
                   <Link to="/admin/orders">Orders</Link>
+                  <Link to="/admin/bulk-orders">Bulk Orders</Link>
                 </>
               ) : (
                 <>
                   <Link to="/customer/profile">My Profile</Link>
                   <Link to="/customer/orders">My Orders</Link>
+                  <Link to="/customer/bulk-orders">Bulk Order Request</Link>
                   <Link to="/customer/cart">
                     Cart
                     {cartState.cart &&

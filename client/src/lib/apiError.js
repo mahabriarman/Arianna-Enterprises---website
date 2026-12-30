@@ -5,6 +5,9 @@ function normalizeApiError(error) {
         error.response.data?.message || 'Something went wrong on the server.',
       status: error.response.status,
       code: error.response.data?.code || 'API_ERROR',
+      errors: Array.isArray(error.response.data?.errors)
+        ? error.response.data.errors
+        : [],
     }
   }
 

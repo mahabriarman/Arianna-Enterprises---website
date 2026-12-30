@@ -8,3 +8,12 @@ export async function getOrder(id, signal) {
   return (await apiClient.get('/orders/' + encodeURIComponent(id), { signal }))
     .data.data.order
 }
+
+export async function updateOrderStatus(id, status, expectedStatus) {
+  const response = await apiClient.patch(
+    '/admin/orders/' + encodeURIComponent(id) + '/status',
+    { status },
+    { headers: { 'X-Expected-Order-Status': expectedStatus } },
+  )
+  return response.data.data
+}

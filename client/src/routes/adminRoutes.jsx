@@ -7,6 +7,7 @@ import AdminHome from '../features/dashboard/AdminHome.jsx'
 import AdminGuard from '../features/auth/guards/AdminGuard.jsx'
 import AdminOrderList from '../features/orders/admin/AdminOrderList.jsx'
 import AdminOrderDetails from '../features/orders/admin/AdminOrderDetails.jsx'
+import AdminBulkOrders from '../features/bulk-orders/admin/AdminBulkOrders.jsx'
 
 const adminRoutes = [
   {
@@ -22,6 +23,7 @@ const adminRoutes = [
           { path: 'products/edit/:id', element: <EditProduct /> },
           { path: 'orders', element: <AdminOrderList /> },
           { path: 'orders/:orderId', element: <AdminOrderDetails /> },
+          { path: 'bulk-orders', element: <AdminBulkOrders /> },
           {
             index: true,
             element: <AdminHome />,

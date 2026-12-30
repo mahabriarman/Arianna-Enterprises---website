@@ -1,0 +1,22 @@
+.bulk-orders-page {
+  padding-block: clamp(1.5rem, 5vw, 3rem);
+  overflow-wrap: anywhere;
+}
+
+.bulk-order-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 1rem;
+}
+
+.bulk-order-actions {
+  grid-column: 1 / -1;
+}
+
+.bulk-order-table .common-table {
+  min-width: 66rem;
+}
+
+.bulk-order-table td {
+  white-space: pre-line;
+}

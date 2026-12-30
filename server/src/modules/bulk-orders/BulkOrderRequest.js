@@ -2,6 +2,8 @@ import mongoose from 'mongoose'
 
 const bulkOrderRequestSchema = new mongoose.Schema(
   {
+    user: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+    product: { type: mongoose.Schema.Types.ObjectId, ref: 'Product' },
     name: {
       type: String,
       required: [true, 'Customer name is required'],
@@ -27,6 +29,8 @@ const bulkOrderRequestSchema = new mongoose.Schema(
       required: [true, 'Product details are required'],
       trim: true,
     },
+    sizeRequirements: { type: String, trim: true, maxlength: 500 },
+    colourRequirements: { type: String, trim: true, maxlength: 500 },
     quantity: {
       type: Number,
       required: [true, 'Quantity is required'],

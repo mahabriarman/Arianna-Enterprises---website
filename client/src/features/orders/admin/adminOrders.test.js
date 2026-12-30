@@ -16,6 +16,10 @@ const summary = {
 let vite
 let List
 let Details
+let BulkRequest
+let AdminBulkOrders
+let BulkOrderRequests
+let AuthContext
 
 before(async () => {
   vite = await createServer({
@@ -38,6 +42,15 @@ before(async () => {
   ))
   ;({ default: Details } = await vite.ssrLoadModule(
     '/src/features/orders/admin/AdminOrderDetails.jsx',
+  ))
+  ;({ default: BulkRequest } = await vite.ssrLoadModule(
+    '/src/features/bulk-orders/pages/BulkOrderRequest.jsx',
+  ))
+  ;({ default: AdminBulkOrders, BulkOrderRequests } = await vite.ssrLoadModule(
+    '/src/features/bulk-orders/admin/AdminBulkOrders.jsx',
+  ))
+  ;({ AuthContext } = await vite.ssrLoadModule(
+    '/src/features/auth/context/authContext.js',
   ))
 })
 
@@ -164,4 +177,88 @@ test('renders detail loading, error, and customer and order snapshots', () => {
     'Back to Orders',
   ])
     assert.ok(html.includes(value))
+})
+
+test('renders only server-provided transitions and disables updates until a status is selected', () => {
+  const order = { ...summary, status: 'Pending', products: [] }
+  const html = render(
+    { data: { order, allowedStatuses: ['Confirmed', 'Cancelled'] } },
+    { detail: true },
+  )
+  assert.match(html, /value="Confirmed"/)
+  assert.match(html, /value="Cancelled"/)
+  assert.doesNotMatch(html, /value="Delivered"/)
+  assert.match(html, /<button[^>]*disabled[^>]*>Update Status<\/button>/)
+  const terminal = render(
+    { data: { order: { ...order, status: 'Delivered' }, allowedStatuses: [] } },
+    { detail: true },
+  )
+  assert.match(terminal, /No further status changes/)
+  assert.doesNotMatch(terminal, /name="newStatus"/)
+})
+
+test('prefills the customer enquiry form and renders the admin bulk-order loading state', () => {
+  const user = {
+    role: 'customer',
+    name: 'Enquiry User',
+    email: 'enquiry@example.test',
+    phone: '+91 1234567890',
+  }
+  const html = renderToStaticMarkup(
+    createElement(
+      AuthContext.Provider,
+      { value: { user } },
+      createElement(BulkRequest),
+    ),
+  )
+  for (const value of [
+    user.name,
+    user.email,
+    user.phone,
+    'Size requirements',
+    'Colour requirements',
+    'Submit Request',
+  ]) {
+    assert.ok(html.includes(value), value)
+  }
+  assert.match(
+    renderToStaticMarkup(createElement(AdminBulkOrders)),
+    /Loading bulk order requests/,
+  )
+})
+
+test('renders admin bulk request data, empty and error states', () => {
+  const view = (props) =>
+    renderToStaticMarkup(createElement(BulkOrderRequests, props))
+  assert.match(view({ requests: [] }), /No bulk requests yet/)
+  assert.match(
+    view({ error: { message: 'Could not retrieve requests.' } }),
+    /Could not retrieve requests/,
+  )
+  const html = view({
+    requests: [
+      {
+        _id: 'enquiry-fixture',
+        name: 'Enquiry User',
+        email: 'enquiry@example.test',
+        phone: '+91 1234567890',
+        productDetails: 'Polo Shirt',
+        quantity: 50,
+        sizeRequirements: '20 M and 30 L',
+        colourRequirements: 'Blue',
+        createdAt: summary.createdAt,
+        status: 'Pending',
+      },
+    ],
+  })
+  for (const value of [
+    'enquiry-fixture',
+    'enquiry@example.test',
+    'Polo Shirt',
+    '20 M and 30 L',
+    'Blue',
+    'Pending',
+  ]) {
+    assert.ok(html.includes(value), value)
+  }
 })

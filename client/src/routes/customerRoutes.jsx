@@ -3,6 +3,7 @@ import CustomerLayout from '../components/layouts/CustomerLayout.jsx'
 import Profile from '../features/profile/pages/Profile.jsx'
 import OrderHistory from '../features/orders/pages/OrderHistory.jsx'
 import OrderDetails from '../features/orders/pages/OrderDetails.jsx'
+import BulkOrderRequest from '../features/bulk-orders/pages/BulkOrderRequest.jsx'
 
 const customerRoutes = [
   {
@@ -13,6 +14,7 @@ const customerRoutes = [
       { path: 'profile', element: <Profile /> },
       { path: 'orders', element: <OrderHistory /> },
       { path: 'orders/:orderId', element: <OrderDetails /> },
+      { path: 'bulk-orders', element: <BulkOrderRequest /> },
     ],
   },
 ]

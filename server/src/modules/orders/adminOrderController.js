@@ -5,7 +5,10 @@ import ApiResponse from '../../utils/apiResponse.js'
 import validateObjectId from '../../utils/validateObjectId.js'
 import { orderDetails, orderSummary } from './orderDetails.js'
 
-const statuses = Order.schema.path('status').enumValues
+import {
+  allowedOrderStatuses,
+  orderStatuses as statuses,
+} from './orderStatus.js'
 
 export async function getAdminOrders(req, res) {
   const { search = '', status = '' } = req.query
@@ -89,6 +92,7 @@ export async function getAdminOrder(req, res) {
   const customer = order.user
   res.json(
     new ApiResponse(200, 'Order retrieved.', {
+      allowedStatuses: allowedOrderStatuses(order.status),
       order: {
         ...orderDetails(order),
         customer: customer

@@ -90,7 +90,15 @@ jobs:
             sleep 1
           done
           docker exec mongo-ci mongosh --quiet --eval 'rs.initiate({_id:"rs0",members:[{_id:0,host:"127.0.0.1:27017"}]})'
-          docker exec mongo-ci mongosh --quiet --eval 'assert.soon(() => db.hello().isWritablePrimary, "No writable primary", 60000)'
+          timeout 60s bash -c '
+            until docker exec mongo-ci mongosh --quiet --eval "quit(db.hello().isWritablePrimary ? 0 : 1)"; do
+              sleep 1
+            done
+          ' || {
+            echo "MongoDB did not become a writable primary within 60 seconds"
+            docker logs mongo-ci
+            exit 1
+          }
 
       - name: Run backend tests including transactional checkout
         env:

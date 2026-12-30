@@ -62,3 +62,15 @@
 .order-address {
   white-space: pre-wrap;
 }
+
+.order-status-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.order-status-form .common-select-group {
+  flex: 0 1 18rem;
+}

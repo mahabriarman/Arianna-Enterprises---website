@@ -1,9 +1,9 @@
-import cartRoutes from './routes/cartRoutes.js'
-import productRoutes from './routes/productRoutes.js'
+import cartRoutes from './modules/cart/cartRoutes.js'
+import productRoutes from './modules/products/productRoutes.js'
 import express from 'express'
 import cors from 'cors'
 import router from './routes/index.js'
-import userRoutes from './routes/userRoutes.js'
+import userRoutes from './modules/users/userRoutes.js'
 import notFound from './middleware/notFound.js'
 import errorHandler from './middleware/errorHandler.js'
 

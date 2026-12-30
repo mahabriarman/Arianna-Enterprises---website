@@ -1,4 +1,4 @@
-import User from '../models/User.js'
+import User from '../modules/users/User.js'
 import ApiError from '../utils/apiError.js'
 import { verifyAuthToken } from '../utils/auth.js'
 

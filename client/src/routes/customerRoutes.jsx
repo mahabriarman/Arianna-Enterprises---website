@@ -1,6 +1,6 @@
-import Cart from '../pages/Cart.jsx'
+import Cart from '../features/cart/pages/Cart.jsx'
 import CustomerLayout from '../components/layouts/CustomerLayout.jsx'
-import Profile from '../pages/Profile.jsx'
+import Profile from '../features/profile/pages/Profile.jsx'
 
 const customerRoutes = [
   {

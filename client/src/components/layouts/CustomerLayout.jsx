@@ -1,5 +1,5 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
-import { useAuth } from '../../context/authContext.js'
+import { useAuth } from '../../features/auth/context/authContext.js'
 
 function CustomerLayout() {
   const { user, loading } = useAuth()

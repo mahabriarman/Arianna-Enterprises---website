@@ -1,11 +1,11 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
-import User from '../models/User.js'
-import Product from '../models/Product.js'
-import Cart from '../models/Cart.js'
-import Order from '../models/Order.js'
-import BulkOrderRequest from '../models/BulkOrderRequest.js'
+import User from '../modules/users/User.js'
+import Product from '../modules/products/Product.js'
+import Cart from '../modules/cart/Cart.js'
+import Order from '../modules/orders/Order.js'
+import BulkOrderRequest from '../modules/bulk-orders/BulkOrderRequest.js'
 
 const expectValidationError = async (document, fields) => {
   await assert.rejects(document.validate(), (error) => {

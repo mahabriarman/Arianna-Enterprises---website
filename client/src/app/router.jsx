@@ -1,5 +1,5 @@
 import { createBrowserRouter } from 'react-router-dom'
-import RootRoute from '../components/common/RootRoute.jsx'
+import RootRoute from '../components/layouts/RootRoute.jsx'
 import RouteErrorPage from '../pages/RouteErrorPage.jsx'
 import NotFoundPage from '../pages/NotFoundPage.jsx'
 import publicRoutes from '../routes/publicRoutes.jsx'

@@ -2,15 +2,7 @@ import Order from './Order.js'
 import ApiError from '../../utils/apiError.js'
 import ApiResponse from '../../utils/apiResponse.js'
 import validateObjectId from '../../utils/validateObjectId.js'
-
-function summary(order) {
-  return {
-    _id: order._id,
-    createdAt: order.createdAt,
-    status: order.status,
-    totalAmount: order.totalAmount,
-  }
-}
+import { orderDetails, orderSummary } from './orderDetails.js'
 
 export async function getMyOrders(req, res) {
   const orders = await Order.find({ user: req.user.userId })
@@ -22,7 +14,7 @@ export async function getMyOrders(req, res) {
   res.json(
     new ApiResponse(200, 'Orders retrieved.', {
       orders: orders.map((order) => ({
-        ...summary(order),
+        ...orderSummary(order),
         products: order.products.map(({ product, quantity }) => ({
           name: product?.name ?? null,
           quantity,
@@ -57,20 +49,7 @@ export async function getOrder(req, res) {
 
   res.json(
     new ApiResponse(200, 'Order retrieved.', {
-      order: {
-        ...summary(order),
-        deliveryAddress: order.deliveryAddress,
-        products: order.products.map(
-          ({ product, quantity, size, colour, price }) => ({
-            name: product?.name ?? null,
-            imageUrl: product?.imageUrl ?? null,
-            quantity,
-            size,
-            colour,
-            price,
-          }),
-        ),
-      },
+      order: orderDetails(order),
     }),
   )
 }

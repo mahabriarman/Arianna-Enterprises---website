@@ -1,0 +1,21 @@
+.admin-order-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  align-items: end;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.admin-order-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.admin-order-count {
+  margin-bottom: 1rem;
+}
+
+.admin-order-table .common-table {
+  min-width: 48rem;
+}

@@ -8,6 +8,14 @@ const statusStyles = {
   Cancelled: 'danger',
 }
 
+export function OrderDate({ date }) {
+  return <time dateTime={date}>{dateFormat.format(new Date(date))}</time>
+}
+
+export function OrderStatus({ status }) {
+  return <StatusBadge status={status} variant={statusStyles[status]} />
+}
+
 export default function OrderSummary({ order }) {
   return (
     <dl className="order-summary">
@@ -18,18 +26,13 @@ export default function OrderSummary({ order }) {
       <div>
         <dt>Order date</dt>
         <dd>
-          <time dateTime={order.createdAt}>
-            {dateFormat.format(new Date(order.createdAt))}
-          </time>
+          <OrderDate date={order.createdAt} />
         </dd>
       </div>
       <div>
         <dt>Status</dt>
         <dd>
-          <StatusBadge
-            status={order.status}
-            variant={statusStyles[order.status]}
-          />
+          <OrderStatus status={order.status} />
         </dd>
       </div>
       <div>

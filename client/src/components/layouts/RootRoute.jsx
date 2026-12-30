@@ -49,6 +49,7 @@ function Session() {
                 <>
                   <Link to="/admin">Admin Dashboard</Link>
                   <Link to="/admin/products">Manage Products</Link>
+                  <Link to="/admin/orders">Orders</Link>
                 </>
               ) : (
                 <>

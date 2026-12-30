@@ -3,6 +3,7 @@ import productRoutes from '../modules/products/productRoutes.js'
 import { Router } from 'express'
 import authRoutes from '../modules/auth/authRoutes.js'
 import userRoutes from '../modules/users/userRoutes.js'
+import orderRoutes from '../modules/orders/orderRoutes.js'
 import ApiResponse from '../utils/apiResponse.js'
 import { HTTP_STATUS } from '../utils/constants.js'
 
@@ -12,6 +13,7 @@ router.use('/auth', authRoutes)
 router.use('/cart', cartRoutes)
 router.use('/products', productRoutes)
 router.use('/users', userRoutes)
+router.use('/orders', orderRoutes)
 
 router.get('/health', (req, res) => {
   const response = new ApiResponse(

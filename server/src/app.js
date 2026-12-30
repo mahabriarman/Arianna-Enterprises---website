@@ -4,6 +4,7 @@ import express from 'express'
 import cors from 'cors'
 import router from './routes/index.js'
 import userRoutes from './modules/users/userRoutes.js'
+import orderRoutes from './modules/orders/orderRoutes.js'
 import notFound from './middleware/notFound.js'
 import errorHandler from './middleware/errorHandler.js'
 
@@ -20,6 +21,7 @@ app.use('/api/v1', router)
 app.use('/api/cart', cartRoutes)
 app.use('/api/products', productRoutes)
 app.use('/api/users', userRoutes)
+app.use('/api/orders', orderRoutes)
 
 // Handle unknown routes
 app.use(notFound)

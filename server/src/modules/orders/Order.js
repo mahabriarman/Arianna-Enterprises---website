@@ -1,5 +1,60 @@
 import mongoose from 'mongoose'
 
+const customerSchema = new mongoose.Schema(
+  {
+    name: {
+      type: String,
+      required: [true, 'Customer name is required'],
+      trim: true,
+    },
+    email: {
+      type: String,
+      required: [true, 'Customer email is required'],
+      trim: true,
+      lowercase: true,
+    },
+    phone: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+  },
+  { _id: false },
+)
+
+const deliveryAddressSchema = new mongoose.Schema(
+  {
+    label: { type: String, trim: true, default: '' },
+    line1: {
+      type: String,
+      required: [true, 'Address line is required'],
+      trim: true,
+    },
+    line2: { type: String, trim: true, default: '' },
+    city: {
+      type: String,
+      required: [true, 'City is required'],
+      trim: true,
+    },
+    state: {
+      type: String,
+      required: [true, 'State is required'],
+      trim: true,
+    },
+    postalCode: {
+      type: String,
+      required: [true, 'Postal code is required'],
+      trim: true,
+    },
+    country: {
+      type: String,
+      required: [true, 'Country is required'],
+      trim: true,
+    },
+  },
+  { _id: false },
+)
+
 const orderProductSchema = new mongoose.Schema(
   {
     product: {
@@ -11,6 +66,7 @@ const orderProductSchema = new mongoose.Schema(
       type: Number,
       required: [true, 'Quantity is required'],
       min: [1, 'Quantity must be at least 1'],
+      validate: [Number.isSafeInteger, 'Quantity must be a safe integer'],
     },
     size: {
       type: String,
@@ -38,6 +94,10 @@ const orderSchema = new mongoose.Schema(
       ref: 'User',
       required: [true, 'User is required'],
     },
+    customer: {
+      type: customerSchema,
+      required: [true, 'Customer information is required'],
+    },
     products: {
       type: [orderProductSchema],
       required: true,
@@ -52,9 +112,8 @@ const orderSchema = new mongoose.Schema(
       min: [0, 'Total amount cannot be negative'],
     },
     deliveryAddress: {
-      type: String,
+      type: deliveryAddressSchema,
       required: [true, 'Delivery address is required'],
-      trim: true,
     },
     status: {
       type: String,
@@ -69,9 +128,7 @@ const orderSchema = new mongoose.Schema(
       default: 'Pending',
     },
   },
-  {
-    timestamps: true,
-  },
+  { timestamps: true },
 )
 
 const Order = mongoose.model('Order', orderSchema)

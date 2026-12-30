@@ -53,6 +53,7 @@ function Session() {
               ) : (
                 <>
                   <Link to="/customer/profile">My Profile</Link>
+                  <Link to="/customer/orders">My Orders</Link>
                   <Link to="/customer/cart">
                     Cart
                     {cartState.cart &&
